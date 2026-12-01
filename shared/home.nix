@@ -70,6 +70,7 @@
       python3
       gcc
       gnumake
+      nmap
     ];
   };
 }
