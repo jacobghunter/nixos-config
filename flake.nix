@@ -311,6 +311,7 @@
             # Shared configurations
             ./shared/configuration.nix
             ./shared/modules/pihole/pihole.nix
+            ./shared/modules/tailscale/tailscale.nix
 
             # Home Manager
             home-manager.nixosModules.home-manager

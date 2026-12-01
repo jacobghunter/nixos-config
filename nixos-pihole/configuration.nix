@@ -32,6 +32,17 @@ _:
     PermitRootLogin = "no";
   };
 
+  # Backup for nixos-server's Tailscale role: the same subnet route (Tailscale
+  # fails over between nodes advertising one automatically) and a second exit
+  # node at home. After the first deploy, run `sudo tailscale up` once, then
+  # approve the route + exit node in the Tailscale admin console (and disable
+  # key expiry for this machine).
+  modules.tailscale = {
+    enable = true;
+    advertiseRoutes = [ "192.168.1.0/24" ];
+    exitNode = true;
+  };
+
   # No sudo password — local network only, quick bootstrap.
   security.sudo.wheelNeedsPassword = false;
 
