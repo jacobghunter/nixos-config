@@ -125,6 +125,11 @@
           HostKeyAlias tv
           User root
 
+        Host cube
+          HostName 192.168.1.190
+          HostKeyAlias cube
+          User shell
+
         # Tailscale IP: it lives on another network, so .local (mDNS) never
         # resolves from here or from the server that builds for it.
         Host nixos-parents
