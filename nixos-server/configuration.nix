@@ -16,6 +16,10 @@
       "net.ipv4.tcp_congestion_control" = "bbr";
     };
   };
+  # linux-firmware: Arc A310 (DG2) won't initialize without its GuC/HuC blobs;
+  # also gives the UHD 630 its DMC (runtime PM) and the r8169 NIC its firmware.
+  hardware.enableRedistributableFirmware = true;
+
   networking.hostName = "nixos-server";
   networking.networkmanager.enable = true;
 
@@ -29,12 +33,6 @@
 
     # For local llms
     ollama.enable = true;
-
-    qbittorrent = {
-      enable = true;
-      openFirewall = true;
-      webuiPort = 8082;
-    };
 
     # Firmware updates (Dell OptiPlex 3060, on BIOS 1.13.0 from 2021 as of
     # Nov 2026). Only refreshes the list of available updates - never installs

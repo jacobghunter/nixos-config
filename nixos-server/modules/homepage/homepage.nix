@@ -82,23 +82,6 @@ _: {
         ];
       }
       {
-        Downloads = [
-          {
-            qBittorrent = {
-              icon = "qbittorrent.png";
-              href = "http://server.home:8082";
-              description = "Torrent client";
-              widget = {
-                type = "qbittorrent";
-                url = "http://server.home:8082";
-                username = "{{HOMEPAGE_VAR_QBITTORRENT_USERNAME}}";
-                password = "{{HOMEPAGE_VAR_QBITTORRENT_PASSWORD}}";
-              };
-            };
-          }
-        ];
-      }
-      {
         Network = [
           {
             "Pi-hole" = {

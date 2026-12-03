@@ -3,7 +3,7 @@
     disk = {
       main = {
         type = "disk";
-        device = "/dev/sda";
+        device = "/dev/disk/by-id/ata-WDC_WD5000LPLX-75ZNTT0_WXE1A889U3EA";
         content = {
           type = "gpt";
           partitions = {

@@ -103,7 +103,7 @@ in
     ];
   };
 
-  services.calibre-web.serviceConfig = {
+  systemd.services.calibre-web.serviceConfig = {
     # The upstream module denies @resources, which includes setpriority - and
     # calibre's ebook-convert calls os.nice() before converting, so every
     # kepub conversion died with SIGSYS and new books sat "pending" on the
