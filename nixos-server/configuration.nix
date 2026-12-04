@@ -95,8 +95,8 @@
       # each one. The deny list below still always wins.
       permissionMode = "auto";
       settings.permissions = {
-        # Routine read/build/PR commands run without asking; anything else
-        # (incl. `rebuild`, `nixos-rebuild switch`, sudo) still prompts on the phone.
+        # Routine read/build/PR commands run without asking. In auto mode the
+        # classifier decides everything else - see `ask` for what always prompts.
         allow = [
           "Bash(nix build *)"
           "Bash(nix eval *)"
@@ -127,7 +127,21 @@
           "Bash(journalctl *)"
           "Bash(df *)"
           "Bash(free *)"
-          "mcp__nixos"
+          # The nixos MCP is served by home-manager's claude-code plugin.
+          "mcp__plugin_claude-code-home-manager_nixos"
+        ];
+
+        # Always prompts on the phone, even in auto mode: the classifier
+        # approved sudo on its own (a deploy and a systemd-run, Dec 2026).
+        # `rebuild` calls sudo from inside the shell function, out of sight
+        # of the sudo rule.
+        ask = [
+          "Bash(sudo *)"
+          "Bash(*sudo *)"
+          "Bash(rebuild*)"
+          "Bash(*nixos-rebuild switch*)"
+          "Bash(*nixos-rebuild test*)"
+          "Bash(*nixos-rebuild boot*)"
         ];
 
         # Hard blocks - can't be approved from the phone by a stray tap.
