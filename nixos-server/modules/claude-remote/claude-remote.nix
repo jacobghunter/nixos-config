@@ -53,6 +53,12 @@ let
       set -eu
       dir=${lib.escapeShellArg project.path}
 
+      # zellij still saves sessions for resurrection despite
+      # --session-serialization false, and `attach --create-background`
+      # resurrects a saved one instead of using --layout - claude's pane comes
+      # back suspended and only a shell runs. Always start from scratch.
+      ${zellij} delete-session --force claude-${name} >/dev/null 2>&1 || true
+
       if [ ! -d "$dir" ]; then
         ${
           if project.repo == null then
@@ -228,6 +234,10 @@ in
             "claude-${name}"
             "options"
             "--session-serialization"
+            "false"
+            "--show-startup-tips"
+            "false"
+            "--show-release-notes"
             "false"
           ];
           # "-": usually the session already ended itself (see `layout`).
