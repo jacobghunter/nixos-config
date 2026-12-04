@@ -57,7 +57,8 @@
       "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFX1rPVicE6akrUGmXwuP5C2qmLtJ22E+Od1ZsU/on0H jacob@Jacobs-PC"
       "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIB0WYLgYAAWBISrS7w+QTxPohk4xb8kHbBQIwlJWMCiY jacob@nixos-wsl"
       "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIENlOaDve6NsoV4BfHjM0xbNnfwPOZzm4FQ+up6eHz9d jacob@nixos-pc"
-      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINTbg6xTr+WRsLqKQsRZveSIk+PWsp1gYYSVxKA2mW+I jacob@nixos-server"
+      # Regenerated 2026-12-02 after the server's SSD died (old key was lost with it).
+      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFJCjvStCDr/pVh6fR1e7JXR0nFHsEodETd8oYmAySw7 jacob@nixos-server"
     ];
   };
 

@@ -87,10 +87,13 @@
       # Fleet hosts are tried over mDNS first (home LAN), then over Tailscale
       # via MagicDNS - so the same alias works at home and away. mDNS answers
       # in milliseconds on the LAN but takes ~25s to give up away from it, so
-      # the check is capped at 1s. HostKeyAlias
+      # the check is capped at 1s. IPv4 only (ahostsv4): `getent hosts` asks
+      # for IPv6 first, which mdns4_minimal can't answer - hosts that don't
+      # reply over LLMNR (nixos-pc) then fall through resolve/dns/mdns4 for
+      # 15s+, blowing the 1s cap even at home. HostKeyAlias
       # keeps one known_hosts entry per host, whichever name was used.
       file.".ssh/conf.d/nixos-hosts.conf".text = ''
-        Match host nixos-laptop,nixos-pc,nixos-server,nixos-wsl,nixos-pihole,nixos-printer exec "timeout 1 getent hosts %h.local"
+        Match host nixos-laptop,nixos-pc,nixos-server,nixos-wsl,nixos-pihole,nixos-printer exec "timeout 1 getent ahostsv4 %h.local"
           HostName %h.local
 
         Match host nixos-laptop,nixos-pc,nixos-server,nixos-wsl,nixos-pihole,nixos-printer

@@ -197,6 +197,7 @@
             ./nixos-server/modules/attic/attic.nix
             ./nixos-server/modules/caddy/caddy.nix
             ./nixos-server/modules/scrutiny/scrutiny.nix
+            ./nixos-server/modules/backup/backup.nix
 
             # Shared configurations
             ./shared/configuration.nix

@@ -52,7 +52,10 @@ in
         Optional file holding a Tailscale auth key, for joining the tailnet
         unattended. When null, run `sudo tailscale up` once by hand and log
         in through the printed URL - the node key then lives in
-        /var/lib/tailscale and survives rebuilds.
+        /var/lib/tailscale and survives rebuilds. Then run
+        `sudo systemctl restart tailscaled-set`: `tailscale up` resets every
+        pref not on its command line, wiping the advertised routes/exit node
+        that tailscaled-set applied at boot while the node was logged out.
       '';
     };
   };
