@@ -91,6 +91,9 @@
         path = "/home/jacob/nixos-config";
         repo = "https://github.com/jacobghunter/nixos-config";
       };
+      # A classifier approves routine commands instead of a phone prompt for
+      # each one. The deny list below still always wins.
+      permissionMode = "auto";
       settings.permissions = {
         # Routine read/build/PR commands run without asking; anything else
         # (incl. `rebuild`, `nixos-rebuild switch`, sudo) still prompts on the phone.

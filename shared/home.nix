@@ -83,6 +83,10 @@ in
         package = inputs.claude-code-nix.packages.${pkgs.stdenv.hostPlatform.system}.default;
         settings = {
           permissions.defaultMode = "default";
+          # Claude Code's shell snapshot replays zoxide's functions but not
+          # zsh's chpwd hook list, so zoxide's "initialize me at the end of
+          # .zshrc" check misfires on every `cd` no matter where init runs.
+          env._ZO_DOCTOR = "0";
           theme = "dark";
           enabledPlugins = {
             "superpowers@claude-plugins-official" = true;
