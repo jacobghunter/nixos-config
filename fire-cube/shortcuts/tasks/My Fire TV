@@ -1,0 +1,2 @@
+#!/data/data/com.termux/files/usr/bin/sh
+su -c "am start -n com.amazon.tv.settings.v2/.tv.device.DeviceActivity" >/dev/null 2>&1

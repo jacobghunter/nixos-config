@@ -1,0 +1,5 @@
+#!/data/data/com.termux/files/usr/bin/sh
+termux-wake-lock
+sshd
+# Fire OS re-enables Alexa on every boot; switch it back off once the system is up.
+(sleep 60; su -c "pm disable-user --user 0 com.amazon.vizzini; am force-stop com.amazon.vizzini") >/dev/null 2>&1 &

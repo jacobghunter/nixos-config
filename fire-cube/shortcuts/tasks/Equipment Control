@@ -1,0 +1,2 @@
+#!/data/data/com.termux/files/usr/bin/sh
+su -c "am start -n com.amazon.tv.devicecontrolsettings/.screens.main_menu.OzOobeSettingsActivity" >/dev/null 2>&1

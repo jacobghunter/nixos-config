@@ -45,6 +45,27 @@ Not managed by Nix — notes so the setup can be redone or undone.
 - **Home+** was tried and uninstalled; its leftovers (`init.d/50-homeplus`,
   `/var/lib/homeplus`) were removed by hand.
 
+## Inputs and picture
+
+The Fire TV Cube (`../fire-cube/README.md`) comes in through the Onkyo on
+**HDMI 3** (HDMI Deep Colour 4K on). Settings are per input and per dynamic
+range; set with `luna-send` to `com.webos.settingsservice/setSystemSettings`
+while that input/range is showing:
+
+- Power-on: `general` → `selectedInputApp: HDMI_3` (always start on HDMI 3),
+  `homeAutoLaunch: off`.
+- SDR on HDMI 3 (`picture`): `pictureMode: filmMaker` (it was `eco`, which made
+  SDR look grey), `gamma: medium` (2.2). Filmmaker defaults cover the rest:
+  dynamic contrast/colour, super resolution and noise reduction off, gamut
+  auto, Warm 50, sharpness 10, contrast 85. Black level auto.
+- `aspectRatio` → `justScan: on` (it had never been set; Auto overscanned some
+  apps). It's stored per input+resolution, so `getSystemSettings` without that
+  dimension can't read it back.
+- HDR/Dolby Vision modes on HDMI 3 weren't touched.
+- Already off: Live Plus, home promotion, ad cookie, content recommendation;
+  app updates manual; firmware update hosts (`snu.lge.com` etc.) blocked in
+  `/etc/hosts`.
+
 ## Trimmed LG services
 
 `/var/lib/webosbrew/init.d/90-lg-trim` stops these 90 s after boot (runtime
