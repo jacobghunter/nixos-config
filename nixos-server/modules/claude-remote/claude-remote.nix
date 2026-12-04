@@ -13,6 +13,29 @@ let
 
   zellij = lib.getExe pkgs.zellij;
 
+  # home-manager's claude wrapper hands its MCP servers (mcp-nixos) to claude
+  # as `--plugin-dir` *before* the subcommand, and `claude remote-control`
+  # ignores plugin flags given there ("Plugin flags before `remote-control`
+  # are not used") - so Remote Control sessions had no nixos MCP. It reads
+  # CLAUDE_CODE_PLUGIN_DIRS instead. home-manager keeps its plugin dir
+  # private, so rebuild the same one from the user's settings.
+  hmClaude = config.home-manager.users.${cfg.user}.programs.claude-code;
+  jsonFile = name: value: pkgs.writeText name (builtins.toJSON value);
+  hmPluginDir = pkgs.runCommand "claude-remote-hm-plugin" { } (
+    ''
+      install -Dm644 ${
+        jsonFile "plugin.json" { name = "claude-code-home-manager"; }
+      } $out/.claude-plugin/plugin.json
+    ''
+    + lib.optionalString (hmClaude.mcpServers != { }) ''
+      install -Dm644 ${jsonFile "mcp.json" { inherit (hmClaude) mcpServers; }} $out/.mcp.json
+    ''
+    + lib.optionalString (hmClaude.lspServers != { }) ''
+      install -Dm644 ${jsonFile "lsp.json" hmClaude.lspServers} $out/.lsp.json
+    ''
+  );
+  pluginDirs = lib.concatMapStringsSep ":" toString ([ hmPluginDir ] ++ hmClaude.plugins);
+
   # Each server's zellij session lives in its own runtime dir, not the
   # default $XDG_RUNTIME_DIR one - a system service has no XDG_RUNTIME_DIR, and
   # the SSH shell attaching to it must find the same socket.
@@ -206,6 +229,7 @@ in
           );
           TERM = "xterm-256color";
           ZELLIJ_SOCKET_DIR = socketDir name;
+          CLAUDE_CODE_PLUGIN_DIRS = pluginDirs;
         };
 
         # Run inside zellij rather than bare: the first start asks to enable
