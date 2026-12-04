@@ -29,12 +29,16 @@ _:
     PermitRootLogin = "no";
   };
 
-  # Exit node on the parents' network. After the first deploy, run
-  # `sudo tailscale up --advertise-exit-node` once, then approve the exit
-  # node in the Tailscale admin console (and disable key expiry for this
-  # machine). No subnet route: home already advertises 192.168.1.0/24.
+  # Exit node + subnet router on the parents' network, so their LAN devices
+  # (router admin page, printers, TVs) are reachable from the tailnet. Their
+  # LAN is 192.168.0.0/24 - distinct from home's 192.168.1.0/24, so both
+  # routes coexist. After the first deploy, run `sudo tailscale up` once, then
+  # `sudo systemctl restart tailscaled-set` (see modules/tailscale), then
+  # approve the route + exit node in the Tailscale admin console (and disable
+  # key expiry for this machine).
   modules.tailscale = {
     enable = true;
+    advertiseRoutes = [ "192.168.0.0/24" ];
     exitNode = true;
   };
 

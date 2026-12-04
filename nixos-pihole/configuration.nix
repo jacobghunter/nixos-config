@@ -35,6 +35,8 @@ _:
   # Backup for nixos-server's Tailscale role: the same subnet route (Tailscale
   # fails over between nodes advertising one automatically) and a second exit
   # node at home. After the first deploy, run `sudo tailscale up` once, then
+  # `sudo systemctl restart tailscaled-set` (the `up` wipes the advertised
+  # route/exit node - see modules/tailscale), then
   # approve the route + exit node in the Tailscale admin console (and disable
   # key expiry for this machine).
   modules.tailscale = {
