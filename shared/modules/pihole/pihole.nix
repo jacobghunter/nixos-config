@@ -171,6 +171,34 @@ in
           export PATH="${pkgs.binutils}/bin:$PATH"
           exec ${lib.getExe config.services.pihole-ftl.package} no-daemon
         ''}";
+
+        # Upstream's setup script re-adds every list on each start and counts
+        # FTL's "The item is already present" as a failure, so after the first
+        # boot pihole-ftl-setup always exits 1 (lists and gravity are fine).
+        # Treat that one error as success; anything else still fails. Throws at
+        # eval time if upstream's script changes and the patch stops applying.
+        pihole-ftl-setup.script =
+          let
+            upstream = import "${pkgs.path}/nixos/modules/services/networking/pihole-ftl-setup-script.nix" {
+              cfg = config.services.pihole-ftl;
+              inherit config lib pkgs;
+            };
+            # Plain strings: the match needs upstream's exact indentation.
+            from = "if [[ \"$error\" != \"null\" ]]; then\n      echo \"Error: $error\"";
+            to = lib.concatStringsSep "\n" [
+              "if [[ \"$error\" != \"null\" ]]; then"
+              "      if [[ \"$($jq -r '.hint // empty' <<< \"$error\")\" == *\"already present\"* ]]; then"
+              "          echo \"Already present, skipping\""
+              "          return"
+              "      fi"
+              "      echo \"Error: $error\""
+            ];
+            patched = builtins.replaceStrings [ from ] [ to ] upstream;
+          in
+          if patched == upstream then
+            throw "modules.pihole: pihole-ftl-setup patch no longer applies - upstream's setup script changed, re-check whether it's still needed"
+          else
+            lib.mkForce patched;
       };
     };
 
