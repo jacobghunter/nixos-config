@@ -78,6 +78,19 @@
     };
 
     claude-code-nix.url = "github:sadjow/claude-code-nix";
+    # nixpkgs' mcp-nixos (2.4.3) still scrapes home-manager's options.xhtml,
+    # which became a redirect stub - every home-manager lookup came back
+    # empty (Dec 2026). 3.0+ reads print.html. Drop this once nixpkgs ships 3.x.
+    mcp-nixos = {
+      url = "github:utensils/mcp-nixos/v3.1.1";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    # Claude Code skills plugin, declared here rather than installed from the
+    # marketplace by hand - the server's Remote Control sessions never had it.
+    superpowers = {
+      url = "github:obra/superpowers";
+      flake = false;
+    };
 
     nixcord.url = "github:FlameFlag/nixcord";
 
