@@ -34,20 +34,36 @@
     # For local llms
     ollama.enable = true;
 
-    # Firmware updates (Dell OptiPlex 3060, on BIOS 1.13.0 from 2021 as of
-    # Nov 2026). Only refreshes the list of available updates - never installs
-    # on its own. `fwupdmgr get-updates` to check.
-    # TODO: update the BIOS while physically home - `sudo fwupdmgr update`,
-    # then re-check in the BIOS: AC Recovery = Power On, Continue on Warnings
-    # and Errors, Deep Sleep off / Wake on LAN = LAN Only, and that it still
-    # boots "Linux Boot Manager". A BIOS update can reset any of those.
+    # Firmware updates (Dell OptiPlex 3060, BIOS 1.26.0 since 2026-12-01).
+    # Only refreshes the list of available updates - never installs on its
+    # own. `fwupdmgr get-updates` to check, `sudo fwupdmgr update` to install;
+    # afterwards re-check in the BIOS: AC Recovery = Power On, Continue on
+    # Warnings and Errors, Deep Sleep off / Wake on LAN = LAN Only, and that it
+    # still boots "Linux Boot Manager". A BIOS update can reset any of those.
+    # BIOS settings are also scriptable from here via dell-wmi-sysman
+    # (/sys/class/firmware-attributes/dell-wmi-sysman/attributes).
     fwupd.enable = true;
   };
+  # fwupd-refresh runs as its own user with no login session, and
+  # refresh-remote only defaults to "yes" for an active local session - so
+  # without this every refresh failed with "Failed to obtain auth". Grants
+  # metadata refresh only, nothing that installs firmware.
+  security.polkit.extraConfig = ''
+    polkit.addRule(function(action, subject) {
+      if (subject.user == "fwupd-refresh" &&
+          (action.id == "org.freedesktop.fwupd.refresh-remote" ||
+           action.id == "org.freedesktop.fwupd.get-remotes")) {
+        return polkit.Result.YES;
+      }
+    });
+  '';
   # Allow sudo without password
   security.sudo.wheelNeedsPassword = false;
 
   environment.systemPackages = with pkgs; [
     nodejs
+    # Closure diffs between system generations (`nvd diff /run/current-system result`)
+    nvd
     # Wake the PC from suspend with a magic packet. Run here rather than from a
     # roaming device: WoL is a LAN broadcast, which doesn't cross Tailscale's
     # subnet route - so from away, `ssh` in and run it (laptop: `wake-pc` alias).
@@ -62,6 +78,99 @@
   ];
 
   modules = {
+    # Always-on Claude Code, driven from the phone (Claude app > Code, or
+    # claude.ai/code). The service clones the repo, installs its pre-commit
+    # hook and trusts it by itself. Manual, once: `claude auth login` (not
+    # setup-token - it can't do Remote Control) and `gh auth login` (HTTPS,
+    # for the PR workflow in CLAUDE.md), then `sudo systemctl start
+    # claude-rc-nixos-config` and `claude-rc-attach nixos-config` to accept
+    # the "Enable Remote Control?" consent.
+    claude-remote = {
+      enable = true;
+      projects.nixos-config = {
+        path = "/home/jacob/nixos-config";
+        repo = "https://github.com/jacobghunter/nixos-config";
+      };
+      settings.permissions = {
+        # Routine read/build/PR commands run without asking; anything else
+        # (incl. `rebuild`, `nixos-rebuild switch`, sudo) still prompts on the phone.
+        allow = [
+          "Bash(nix build *)"
+          "Bash(nix eval *)"
+          "Bash(nix flake check *)"
+          "Bash(nix flake show *)"
+          "Bash(nix flake metadata *)"
+          "Bash(nix log *)"
+          "Bash(nix search *)"
+          "Bash(nixos-rebuild build *)"
+          "Bash(nixos-rebuild dry-build *)"
+          "Bash(nvd diff *)"
+          "Bash(git status *)"
+          "Bash(git diff *)"
+          "Bash(git log *)"
+          "Bash(git show *)"
+          "Bash(git fetch *)"
+          "Bash(git switch *)"
+          "Bash(git add *)"
+          "Bash(git commit *)"
+          "Bash(git push -u origin *)"
+          "Bash(gh pr create *)"
+          "Bash(gh pr view *)"
+          "Bash(gh pr list *)"
+          "Bash(gh pr diff *)"
+          "Bash(gh pr checks *)"
+          "Bash(systemctl status *)"
+          "Bash(systemctl list-units *)"
+          "Bash(journalctl *)"
+          "Bash(df *)"
+          "Bash(free *)"
+          "mcp__nixos"
+        ];
+
+        # Hard blocks - can't be approved from the phone by a stray tap.
+        # Changes reach main only through PRs Jacob merges on GitHub.
+        deny = [
+          # History / main branch
+          "Bash(git push *--force*)"
+          "Bash(git push * -f*)"
+          "Bash(git push * main)"
+          "Bash(git push * main *)"
+          "Bash(git push *:main*)"
+          "Bash(git reset --hard*)"
+          "Bash(gh pr merge *)"
+          "Bash(gh repo *)"
+          "Bash(gh api *)"
+          # Disks (the media drive holds the backups)
+          "Bash(*mkfs*)"
+          "Bash(*wipefs*)"
+          "Bash(*disko --mode*)"
+          "Bash(*disko-install*)"
+          "Bash(*parted*)"
+          "Bash(*dd if=*)"
+          "Bash(*rm -rf /*)"
+          "Bash(*restic-nightly forget*)"
+          "Bash(*restic-nightly prune*)"
+          # Remote access - losing these from a phone means a trip home
+          "Bash(*tailscale down*)"
+          "Bash(*tailscale logout*)"
+          # Services stay up - restart (prompts) is the only way to touch one
+          "Bash(*systemctl stop *)"
+          "Bash(*systemctl disable *)"
+          "Bash(*systemctl mask *)"
+          "Bash(*systemctl kill *)"
+          "Bash(*systemctl isolate *)"
+          # Secrets (see CLAUDE.md)
+          "Read(//etc/*.env)"
+          "Read(//media/storage/backups/restic-password)"
+          "Read(//root/**)"
+          "Read(~/.ssh/id_*)"
+          "Read(~/.config/gh/**)"
+          "Bash(*/etc/*.env*)"
+          "Bash(*restic-password*)"
+        ];
+      };
+    };
+
     caddy = {
       enable = true;
       # Flip on once DNS + CF_API_TOKEN env file are ready to expose Jellyfin

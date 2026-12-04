@@ -4,6 +4,35 @@
   ...
 }:
 
+let
+  # Claude Code's twin of conform.nvim's on-save chain (neovim/nix-lang.lua):
+  # after Claude edits a .nix file, deadnix + statix fix it in place, then
+  # nixfmt. Anything left that can't be auto-fixed (or a parse error) goes
+  # back to Claude via exit 2 so it fixes it before moving on.
+  nixLintHook = pkgs.writeShellScript "claude-nix-lint" ''
+    file=$(${pkgs.jq}/bin/jq -r '.tool_input.file_path // empty')
+    case "$file" in
+      */hardware-configuration.nix) exit 0 ;; # generated, see nix-lang.lua
+      *.nix) [ -f "$file" ] || exit 0 ;;
+      *) exit 0 ;;
+    esac
+
+    ${pkgs.deadnix}/bin/deadnix --edit "$file" >/dev/null 2>&1
+    ${pkgs.statix}/bin/statix fix "$file" >/dev/null 2>&1
+    if ! out=$(${pkgs.nixfmt}/bin/nixfmt "$file" 2>&1); then
+      printf 'nixfmt failed on %s:\n%s\n' "$file" "$out" >&2
+      exit 2
+    fi
+
+    out=$(
+      ${pkgs.statix}/bin/statix check -o errfmt "$file" 2>&1
+      ${pkgs.deadnix}/bin/deadnix --fail "$file" 2>&1
+    ) || {
+      printf 'Lint issues left in %s after auto-fix:\n%s\n' "$file" "$out" >&2
+      exit 2
+    }
+  '';
+in
 {
   imports = [
     "${inputs.self}/shared/home-base.nix"
@@ -58,6 +87,23 @@
           enabledPlugins = {
             "superpowers@claude-plugins-official" = true;
           };
+          hooks.PostToolUse = [
+            {
+              matcher = "Edit|Write|MultiEdit";
+              hooks = [
+                {
+                  type = "command";
+                  command = "${nixLintHook}";
+                }
+              ];
+            }
+          ];
+        };
+        # Live lookups of nixpkgs packages and NixOS / home-manager options,
+        # instead of Claude guessing option names from training data.
+        mcpServers.nixos = {
+          type = "stdio";
+          command = "${pkgs.mcp-nixos}/bin/mcp-nixos";
         };
       };
     };

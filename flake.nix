@@ -198,6 +198,7 @@
             ./nixos-server/modules/caddy/caddy.nix
             ./nixos-server/modules/scrutiny/scrutiny.nix
             ./nixos-server/modules/backup/backup.nix
+            ./nixos-server/modules/claude-remote/claude-remote.nix
 
             # Shared configurations
             ./shared/configuration.nix
