@@ -82,12 +82,12 @@ in
       description = "Host directory bind-mounted to /output - where ripped MKV files are written.";
     };
 
-    tvDir = lib.mkOption {
+    showsDir = lib.mkOption {
       type = lib.types.nullOr lib.types.str;
       default = null;
       description = ''
-        Optional host directory bind-mounted to /tv, for TV discs. Rips still
-        default to /output; pick e.g. "/tv/<Show>/Season 01" as MakeMKV's
+        Optional host directory bind-mounted to /shows, for TV discs. Rips still
+        default to /output; pick e.g. "/shows/<Show>/Season 01" as MakeMKV's
         output folder before ripping a series, so it lands in the layout
         Jellyfin's Shows library expects.
       '';
@@ -169,7 +169,7 @@ in
           # Runs before the image's own 54-check-optical-drive.sh.
           "${fixDeviceNames}:/etc/cont-init.d/53-fix-device-names.sh:ro"
         ]
-        ++ lib.optional (cfg.tvDir != null) "${cfg.tvDir}:/tv"
+        ++ lib.optional (cfg.showsDir != null) "${cfg.showsDir}:/shows"
         ++ lib.optional (cfg.storageDir != null) "${cfg.storageDir}:/storage:ro";
 
         environment = {
@@ -190,8 +190,8 @@ in
       "d ${cfg.outputDir} 0755 ${toString cfg.puid} ${toString cfg.pgid} -"
     ]
     ++ lib.optional (
-      cfg.tvDir != null
-    ) "d ${cfg.tvDir} 0755 ${toString cfg.puid} ${toString cfg.pgid} -";
+      cfg.showsDir != null
+    ) "d ${cfg.showsDir} 0755 ${toString cfg.puid} ${toString cfg.pgid} -";
 
     networking.firewall = lib.mkIf cfg.openFirewall {
       allowedTCPPorts = [
