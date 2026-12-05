@@ -229,6 +229,8 @@
       ];
       extraEnvironment.SUP_GROUP_IDS = "24";
       outputDir = "/media/storage/movies";
+      # Its own Jellyfin "Shows" library (added in Jellyfin's dashboard).
+      tvDir = "/media/storage/tv";
       # Match jellyfin's GID
       pgid = 990;
     };
