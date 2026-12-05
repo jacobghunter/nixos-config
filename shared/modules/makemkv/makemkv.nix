@@ -1,10 +1,46 @@
 {
   config,
   lib,
+  pkgs,
   ...
 }:
 let
   cfg = config.modules.makemkv;
+
+  # MakeMKV pairs /dev/sgN with /sys/class/scsi_generic/sgN, and the
+  # container sees the host's /sys. Passing a drive under another name (e.g.
+  # the udev symlink /dev/bluray-sg as /dev/sg0) breaks that pairing once
+  # the host numbering shifts: on Dec 2026 the drive was host sg2, so the
+  # container's /dev/sg0 looked like the WD disk and MakeMKV reported "can't
+  # find any usable optical drives". This renames each passed-through node
+  # to the name /sys gives its device number. Runs as root at container
+  # start (jlesage's cont-init.d); /bin/sh is the image's busybox.
+  fixDeviceNames = pkgs.writeScript "makemkv-fix-device-names" ''
+    #!/bin/sh
+    tmp=$(mktemp -d /dev/fix-names.XXXXXX) || exit 0
+    fix() { # fix <node glob> <sysfs class> <c|b>
+      for node in $1; do
+        [ -e "$node" ] && [ ! -d "$node" ] || continue
+        dev="$((0x$(stat -c %t "$node"))):$((0x$(stat -c %T "$node")))"
+        for s in /sys/class/$2/*; do
+          [ "$(cat "$s/dev" 2>/dev/null)" = "$dev" ] || continue
+          name=$(basename "$s")
+          [ "$node" = "/dev/$name" ] && break
+          mknod "$tmp/$name" "$3" "''${dev%:*}" "''${dev#*:}" || break
+          chown "$(stat -c %u:%g "$node")" "$tmp/$name"
+          chmod "$(stat -c %a "$node")" "$tmp/$name"
+          rm -f "$node"
+          echo "renamed $node to /dev/$name to match /sys"
+          break
+        done
+      done
+    }
+    fix '/dev/sg*' scsi_generic c
+    fix '/dev/sr*' block b
+    for f in "$tmp"/*; do [ -e "$f" ] && mv "$f" /dev/; done
+    rmdir "$tmp"
+    exit 0
+  '';
 in
 {
   options.modules.makemkv = {
@@ -119,6 +155,8 @@ in
         volumes = [
           "${cfg.configDir}:/config"
           "${cfg.outputDir}:/output"
+          # Runs before the image's own 54-check-optical-drive.sh.
+          "${fixDeviceNames}:/etc/cont-init.d/53-fix-device-names.sh:ro"
         ]
         ++ lib.optional (cfg.storageDir != null) "${cfg.storageDir}:/storage:ro";
 

@@ -220,7 +220,9 @@
       enable = true;
       # /dev/sgN numbering shifts whenever USB devices are replugged/moved, so
       # pass the Blu-ray drive via the stable udev symlinks below. Both are
-      # group cdrom (gid 24).
+      # group cdrom (gid 24). The container-side names are placeholders: the
+      # module renames them to the host's real sgN/srN at container start,
+      # which MakeMKV needs (see fixDeviceNames there).
       devices = [
         "/dev/bluray:/dev/sr0"
         "/dev/bluray-sg:/dev/sg0"
