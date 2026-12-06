@@ -36,6 +36,12 @@ Not managed by Nix — notes and backups so the setup can be redone or undone.
   `sys.boot_completed=1`) but the Onkyo stays locked onto CoreELEC's old HDMI signal.
   Power-cycle the receiver. A Kodi power-off also leaves the Cube in standby, which
   the Bluetooth Fire remote can't wake from, so pull its power.
+- **Remote power button does nothing in Fire OS** while Equipment Control
+  has no devices: Fire OS hands KEYCODE_POWER to `com.amazon.tv.devicecontrol`
+  (`FireTVKeyPolicyManager: DC is enabled`), whose device list is empty
+  (`DCS_SHARED_CAPABILITIES=[]`), so the key is swallowed. Fix: run Equipment
+  Control setup for the LG + Onkyo (the shortcut). It also programs the remote's
+  IR, which CE's IR wake from standby needs.
 - The Onkyo must be in HDMI **Enhanced** mode for 4K60 4:4:4/12-bit/Dolby
   Vision: hold BD/DVD on the front panel and press ON/STANDBY to toggle.
   Standard mode limits 4K60 to 4:2:0 8-bit and the Cube falls back to 1080p.
@@ -111,6 +117,14 @@ with the Cube's dtb already set as `dtb.img`. Related tools from Pro-me3us
 power-on from CE) and the CE addon `script.firecube.toolbox`. Their
 `CommandCraft` app (an adb-command manager) is installed, see Apps.
 
+**Switching OS.** u-boot picks the OS during the ~1 s green LED at power-on,
+from `env.txt` on `vendor_boot` (mounted on Fire OS at `/mnt/vendor_boot`).
+All three `uboot_cmd1/2/3` lines are empty, so it defaults to Fire OS; the
+toolbox's "Set boot order" writes `run coreelec` / `run storeboot` there.
+To get into CE: the CommandCraft tile at the start of the Shortcuts row →
+COREELEC. To get back: Kodi **Reboot** (lands on the Fire OS default). Not
+Power off - see the no-picture gotcha.
+
 ## Boot (`termux-boot/start-sshd`)
 
 Termux:Boot (GitHub build, must match the GitHub Termux's signature) runs
@@ -138,6 +152,10 @@ The Shortcuts row holds Termux:Widget pinned shortcuts. Each script in
 `shortcuts/tasks/` runs `su -c am start -n com.amazon.tv.settings.v2/…`
 (Display & Sounds, Network, Applications, My Fire TV, Remotes & Bluetooth,
 Preferences) or Equipment Control (`com.amazon.tv.devicecontrolsettings`).
+The first tile, **CommandCraft**, opens `com.prome3us.commandcraft` (reboot
+to CoreELEC/Fire OS/TWRP/...); its icon is Material `restart_alt`. Pinned
+shortcuts are appended near the end of the row and the order isn't in
+Projectivy's prefs, so move it with the remote (hold OK on the tile → Move).
 Icons are `shortcuts/icons/<name>.png` (Material icons, rendered from the
 `.svg` with `rsvg-convert -w 192`). To restore: copy to `~/.shortcuts/tasks`
 and `~/.shortcuts/icons` in Termux, then pin each via
