@@ -88,9 +88,6 @@ in
           # .zshrc" check misfires on every `cd` no matter where init runs.
           env._ZO_DOCTOR = "0";
           theme = "dark";
-          enabledPlugins = {
-            "superpowers@claude-plugins-official" = true;
-          };
           hooks.PostToolUse = [
             {
               matcher = "Edit|Write|MultiEdit";
@@ -107,8 +104,14 @@ in
         # instead of Claude guessing option names from training data.
         mcpServers.nixos = {
           type = "stdio";
-          command = "${pkgs.mcp-nixos}/bin/mcp-nixos";
+          # See the mcp-nixos input in flake.nix for why not pkgs.mcp-nixos.
+          command = "${inputs.mcp-nixos.lib.mkMcpNixos { inherit pkgs; }}/bin/mcp-nixos";
         };
+        # Replaces the marketplace install ("superpowers@claude-plugins-official"
+        # in enabledPlugins), which existed only on machines where it had been
+        # installed by hand. Loaded via --plugin-dir, and on the server's Remote
+        # Control sessions via CLAUDE_CODE_PLUGIN_DIRS (claude-remote module).
+        plugins = [ inputs.superpowers ];
       };
     };
 
