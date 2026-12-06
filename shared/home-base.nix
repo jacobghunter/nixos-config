@@ -111,6 +111,13 @@
           HostKeyAlias nixos-server
           User jacob
 
+        # `rebuild <pi>` reaches the server by LAN IP (works away from home via
+        # the Tailscale subnet route). Check it against the same key as the
+        # alias - a separate known_hosts entry for the IP went stale when the
+        # server's host key was regenerated (2026-12-01) and broke Pi deploys.
+        Host 192.168.1.167
+          HostKeyAlias nixos-server
+
         Host nixos-wsl
           HostKeyAlias nixos-wsl
           User jacob
@@ -195,11 +202,18 @@
               nixos-rebuild "$action" --flake ~/nixos-config#"$host" --target-host "jacob@$host" --build-host "jacob@$host" --elevate=sudo "$@"
               ;;
             server)
-              # Ship just this flake's source (a few hundred KB, uncommitted
-              # changes included); the server fetches the locked inputs itself.
-              local server=jacob@192.168.1.167 src
-              src=$(nix flake metadata --json ~/nixos-config | jq -r .path) || return
-              nix copy --to "ssh-ng://$server" "$src" || return
+              # Ship this flake's source (uncommitted changes included) plus
+              # any locked inputs the server doesn't have yet. `nix flake
+              # archive` rather than `flake metadata` + `nix copy`: since Nix
+              # 2.35 (lazy trees, 2026-12) metadata reports a store path it
+              # never actually creates, so the copy failed with "no
+              # substituter can build it".
+              # It prints the path even when the copy then fails, so check its
+              # own exit status, not just that a path came out of jq.
+              local server=jacob@192.168.1.167 json src
+              json=$(nix flake archive --json --to "ssh-ng://$server" ~/nixos-config) \
+                || { echo "rebuild: copying the flake to $server failed" >&2; return 1; }
+              src=$(jq -r .path <<< "$json")
               ssh -t "$server" nixos-rebuild "$action" --flake "$src#$host" --target-host "jacob@$host" --elevate=sudo --use-substitutes "$@"
               ;;
           esac
