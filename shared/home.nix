@@ -127,6 +127,7 @@ in
       gcc
       gnumake
       nmap
+      gh
     ];
   };
 }
