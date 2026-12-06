@@ -9,5 +9,6 @@ nixos-shared/graphical/modules/quickshell/lib
 nixos-shared/graphical/modules/quickshell/.sandbox-bin/
 *inspo/
 inspo*/
+.pre-commit-config.yaml
 # Claude Code session worktrees (claude-remote --spawn worktree)
 .claude/worktrees/

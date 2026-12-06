@@ -69,22 +69,10 @@ in
       # PI-HOLE FTL ENGINE
       pihole-ftl = {
         enable = true;
-        # nixpkgs' pinned v6.6.2 segfaults deterministically right after
-        # "Database successfully initialized" on aarch64 (confirmed via
-        # strace across multiple fresh-database runs - not corruption, not
-        # sandboxing, not our config). v6.6.1's changelog mentions fixing
-        # "thread-safety issues causing SIGSEGV under concurrent API load",
-        # so this looks like a real upstream regression; v6.7 is the next
-        # release after 6.6.2 and doesn't reproduce it.
-        package = pkgs.pihole-ftl.overrideAttrs (_old: rec {
-          version = "6.7";
-          src = pkgs.fetchFromGitHub {
-            owner = "pi-hole";
-            repo = "FTL";
-            tag = "v${version}";
-            hash = "sha256-vViQ9ZAhajIfCQvOtKjMO2wj8CRt/1h/dzHHFevbbFU=";
-          };
-        });
+        # nixpkgs' v6.6.2 segfaulted on aarch64 right after "Database
+        # successfully initialized" (thread-safety regression); we overrode to
+        # v6.7 until nixpkgs moved past it. Dropped 2026-12 when nixpkgs shipped
+        # 6.9 - if the Pi crash loops again, check FTL's changelog first.
         lists = [
           {
             url = "https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts";
@@ -141,10 +129,9 @@ in
     ];
 
     systemd = {
-      # Fix for a benign FTL log warning
-      tmpfiles.rules = [
-        "f /etc/pihole/versions 0644 pihole pihole - -"
-      ];
+      # (A tmpfiles rule creating /etc/pihole/versions used to live here, to
+      # silence an FTL warning. nixpkgs' module now writes that file itself
+      # via environment.etc, so the rule was dropped 2026-12.)
 
       services = {
         # FTL hardcodes its PID file to /run/pihole-FTL.pid with no config/CLI
@@ -172,33 +159,10 @@ in
           exec ${lib.getExe config.services.pihole-ftl.package} no-daemon
         ''}";
 
-        # Upstream's setup script re-adds every list on each start and counts
-        # FTL's "The item is already present" as a failure, so after the first
-        # boot pihole-ftl-setup always exits 1 (lists and gravity are fine).
-        # Treat that one error as success; anything else still fails. Throws at
-        # eval time if upstream's script changes and the patch stops applying.
-        pihole-ftl-setup.script =
-          let
-            upstream = import "${pkgs.path}/nixos/modules/services/networking/pihole-ftl-setup-script.nix" {
-              cfg = config.services.pihole-ftl;
-              inherit config lib pkgs;
-            };
-            # Plain strings: the match needs upstream's exact indentation.
-            from = "if [[ \"$error\" != \"null\" ]]; then\n      echo \"Error: $error\"";
-            to = lib.concatStringsSep "\n" [
-              "if [[ \"$error\" != \"null\" ]]; then"
-              "      if [[ \"$($jq -r '.hint // empty' <<< \"$error\")\" == *\"already present\"* ]]; then"
-              "          echo \"Already present, skipping\""
-              "          return"
-              "      fi"
-              "      echo \"Error: $error\""
-            ];
-            patched = builtins.replaceStrings [ from ] [ to ] upstream;
-          in
-          if patched == upstream then
-            throw "modules.pihole: pihole-ftl-setup patch no longer applies - upstream's setup script changed, re-check whether it's still needed"
-          else
-            lib.mkForce patched;
+        # pihole-ftl-setup used to exit 1 on every boot after the first because
+        # it counted "The item is already present" as a failure; we patched its
+        # script. nixpkgs now skips that error itself (checked 2026-12), so the
+        # patch is gone.
       };
     };
 

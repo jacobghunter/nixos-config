@@ -1,4 +1,5 @@
-_: {
+{ config, lib, ... }:
+{
   services.homepage-dashboard = {
     enable = true;
     # Fronted by caddy on :80 (nixos-server/modules/caddy) - no need for
@@ -45,6 +46,9 @@ _: {
                 type = "jellyfin";
                 url = "http://server.home:8096";
                 key = "{{HOMEPAGE_VAR_JELLYFIN_KEY}}";
+                # Jellyfin 12 dropped the /emby/ route prefix that the default
+                # (v1) widget calls, so it 404s; v2 uses the plain routes.
+                version = 2;
               };
             };
           }
@@ -157,4 +161,11 @@ _: {
       }
     ];
   };
+
+  # nixpkgs' module writes the YAML into /etc but never restarts homepage, and
+  # homepage only reads it at startup - so config changes (e.g. the Jellyfin
+  # widget's version bump, 2026-12) silently didn't apply until a manual restart.
+  systemd.services.homepage-dashboard.restartTriggers = lib.mapAttrsToList (_: f: f.source) (
+    lib.filterAttrs (n: _: lib.hasPrefix "homepage-dashboard/" n) config.environment.etc
+  );
 }

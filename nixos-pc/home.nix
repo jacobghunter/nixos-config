@@ -39,7 +39,7 @@
   home.shellAliases.wake-laptop = "ssh jacob@192.168.1.167 wake-laptop";
 
   home.packages = with pkgs; [
-    nvtopPackages.amd
+    nvtop
     prismlauncher
     deadlock-mod-manager
   ];

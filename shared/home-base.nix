@@ -148,7 +148,7 @@
     programs = {
       home-manager.enable = true;
 
-      # `rebuild` / `rebuild-boot` with no host arg rebuild the current machine
+      # `rebuild` / `rebuild-boot` / `rebuild-test` with no host arg rebuild the current machine
       # locally (any flags, e.g. `rebuild --show-trace`, pass straight through
       # to nixos-rebuild). With a host arg (e.g. `rebuild nixos-pihole`), they deploy to
       # that host over ssh - --elevate=sudo handles activation on the target.
@@ -207,6 +207,9 @@
 
         rebuild() { _nixos_deploy switch "$@"; }
         rebuild-boot() { _nixos_deploy boot "$@"; }
+        # Activate without making it the boot default, so a reboot rolls back -
+        # the first step for networking/SSH/Tailscale changes (CLAUDE.md).
+        rebuild-test() { _nixos_deploy test "$@"; }
       '';
 
       git = {

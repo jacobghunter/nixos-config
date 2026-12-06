@@ -51,7 +51,6 @@
     # --- AUDIO ---
     # Some already defined in graphical/configration.nix
     pipewire = {
-      jack.enable = true;
       wireplumber.enable = true;
     };
   };

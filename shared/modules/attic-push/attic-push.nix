@@ -48,7 +48,16 @@ in
 
     # Root's attic config lives under $HOME, which systemd leaves unset for
     # services without User=.
-    environment.HOME = "/root";
+    environment = {
+      HOME = "/root";
+      # Go through nix-daemon instead of opening the store directly (Nix's
+      # "auto" store does that for root). Directly, attic held a shared lock on
+      # the store DB for its whole lifetime, so the Nix 2.35 upgrade (2026-12)
+      # hung every rebuild at "waiting for exclusive access to the Nix store";
+      # and Nix 2.35 then refused to start it at all ("cannot remount
+      # /nix/store writable: not in a private mount namespace").
+      NIX_REMOTE = "daemon";
+    };
 
     serviceConfig = {
       ExecStart = watchStore;

@@ -110,6 +110,13 @@ in
     # Kobo. A later allow entry carves that one syscall back out of the deny.
     SystemCallFilter = lib.mkAfter [ "setpriority" ];
 
+    # Upstream's preStart runs the whole app once just to apply migrations,
+    # and with our steps around it that can exceed the default 90s start
+    # timeout when the box is busy - it did at boot and during restic's prune
+    # on 2026-12-05 (~2s CPU over 90s, i.e. waiting, not working), and the
+    # unit was killed and restarted. Same fix as jellyfin's TimeoutStartSec.
+    TimeoutStartSec = "5min";
+
     ExecStartPre = lib.mkMerge [
       # Must run before the upstream module's own ExecStartPre, which checks
       # for metadata.db and fails the unit if it's missing.

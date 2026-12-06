@@ -34,7 +34,9 @@ let
       install -Dm644 ${jsonFile "lsp.json" hmClaude.lspServers} $out/.lsp.json
     ''
   );
-  pluginDirs = lib.concatMapStringsSep ":" toString ([ hmPluginDir ] ++ hmClaude.plugins);
+  pluginDirs = lib.concatMapStringsSep ":" toString (
+    [ hmPluginDir ] ++ lib.attrValues hmClaude.plugins
+  );
 
   # Each server's zellij session lives in its own runtime dir, not the
   # default $XDG_RUNTIME_DIR one - a system service has no XDG_RUNTIME_DIR, and

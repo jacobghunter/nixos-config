@@ -54,7 +54,11 @@ in
 
     backupPrepareCommand = "${pkgs.systemd}/bin/systemctl stop ${lib.concatStringsSep " " quiesce}";
     # Runs as ExecStopPost, so services come back even if the backup fails.
-    backupCleanupCommand = "${pkgs.systemd}/bin/systemctl start ${lib.concatStringsSep " " quiesce}";
+    # --no-block: waiting on the starts put a slow jellyfin/calibre-web start
+    # (their preStarts, under prune I/O) inside this unit's 90s stop timeout -
+    # on 2026-12-05 that marked a good snapshot as a failed backup and sent the
+    # ntfy alert. Each service's own failure/restart handling covers the start.
+    backupCleanupCommand = "${pkgs.systemd}/bin/systemctl start --no-block ${lib.concatStringsSep " " quiesce}";
 
     timerConfig = {
       OnCalendar = "04:30";

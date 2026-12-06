@@ -235,6 +235,7 @@ in
       };
 
       pointerCursor = {
+        enable = true;
         gtk.enable = true;
         package = cursorPackage;
         name = cursorTheme;

@@ -115,6 +115,11 @@
 
   programs.dconf.enable = true;
 
+  # Phone <-> PC/laptop file sharing. Also opens its firewall ports (1714-1764
+  # TCP+UDP). Hyprland doesn't run XDG autostart, so the daemon starts on
+  # demand (D-Bus) - open `kdeconnect-app` to pair or send a file.
+  programs.kdeconnect.enable = true;
+
   # --- SYSTEM MAINTENANCE ---
   nixpkgs.config.allowUnfree = true;
   nix.settings.experimental-features = [
@@ -153,9 +158,10 @@
     deadnix
     statix
     seahorse # GUI for gnome-keyring
-    texlive.combined.scheme-full # Latex engine
+    texliveFull # Latex engine
     inputs.zen-browser.packages.${pkgs.stdenv.hostPlatform.system}.default
     inputs.webos-dev-manager.packages.${pkgs.stdenv.hostPlatform.system}.default
     proton-vpn
+    spotifast
   ];
 }

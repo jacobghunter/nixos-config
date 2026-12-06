@@ -152,12 +152,20 @@ in
 
   # Runs as the jellyfin user before the server starts (and so before it reads
   # its config XMLs).
-  systemd.services.jellyfin.preStart = ''
-    mkdir -p ${configDir}
-    ${applyTo "encoding.xml" "EncodingOptions" encodingSettings}
-    ${applyTo "system.xml" "ServerConfiguration" serverSettings}
-    ${applyTo "network.xml" "NetworkConfiguration" networkSettings}
-  '';
+  systemd.services.jellyfin = {
+    preStart = ''
+      mkdir -p ${configDir}
+      ${applyTo "encoding.xml" "EncodingOptions" encodingSettings}
+      ${applyTo "system.xml" "ServerConfiguration" serverSettings}
+      ${applyTo "network.xml" "NetworkConfiguration" networkSettings}
+    '';
+    # Upstream's unit sets TimeoutSec=15, and this preStart counts against it.
+    # Under disk load (restic's prune, a nixos-rebuild activation) it took
+    # >15s and systemd killed it before Jellyfin even ran - 3 failed starts on
+    # 2026-12-05, and restic's cleanup (which starts jellyfin again) timed out
+    # with it and reported the backup as failed. Overrides only the start half.
+    serviceConfig.TimeoutStartSec = "2min";
+  };
 
   # Splits remoteUploadBudget between remote streams (see bitrate-share.py):
   # first remote viewer gets RemoteClientBitrateLimit, the next gets what's

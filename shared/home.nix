@@ -61,6 +61,9 @@ in
         enable = true;
         enableZshIntegration = true;
       };
+      # fzf (home-base.nix) and Atuin both bind Ctrl-R; Atuin always won since
+      # it's sourced later. Say so explicitly - home-manager warns otherwise.
+      fzf.historyWidget.command = "";
 
       yazi = {
         enable = true;
@@ -111,7 +114,7 @@ in
         # in enabledPlugins), which existed only on machines where it had been
         # installed by hand. Loaded via --plugin-dir, and on the server's Remote
         # Control sessions via CLAUDE_CODE_PLUGIN_DIRS (claude-remote module).
-        plugins = [ inputs.superpowers ];
+        plugins.superpowers = inputs.superpowers;
       };
     };
 
