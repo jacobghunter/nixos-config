@@ -1,0 +1,2 @@
+#!/data/data/com.termux/files/usr/bin/sh
+su -c "am start -n com.prome3us.commandcraft/.MainActivity" >/dev/null 2>&1

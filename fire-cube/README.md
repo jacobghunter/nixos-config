@@ -32,6 +32,16 @@ Not managed by Nix — notes and backups so the setup can be redone or undone.
   1.25) is installed from pkgs.tailscale.com and excluded from Aurora updates.
 - Most Fire TV settings screens need Amazon's signature permission
   `LAUNCHER_SETTINGS`, so only root/adb can open them (see Shortcuts below).
+- **No picture after leaving CoreELEC:** Fire OS boots fine (ping/ssh work,
+  `sys.boot_completed=1`) but the Onkyo stays locked onto CoreELEC's old HDMI signal.
+  Power-cycle the receiver. A Kodi power-off also leaves the Cube in standby, which
+  the Bluetooth Fire remote can't wake from, so pull its power.
+- **Remote power button does nothing in Fire OS** while Equipment Control
+  has no devices: Fire OS hands KEYCODE_POWER to `com.amazon.tv.devicecontrol`
+  (`FireTVKeyPolicyManager: DC is enabled`), whose device list is empty
+  (`DCS_SHARED_CAPABILITIES=[]`), so the key is swallowed. Fix: run Equipment
+  Control setup for the LG + Onkyo (the shortcut). It also programs the remote's
+  IR, which CE's IR wake from standby needs.
 - The Onkyo must be in HDMI **Enhanced** mode for 4K60 4:4:4/12-bit/Dolby
   Vision: hold BD/DVD on the front panel and press ON/STANDBY to toggle.
   Standard mode limits 4K60 to 4:2:0 8-bit and the Cube falls back to 1080p.
@@ -107,6 +117,14 @@ with the Cube's dtb already set as `dtb.img`. Related tools from Pro-me3us
 power-on from CE) and the CE addon `script.firecube.toolbox`. Their
 `CommandCraft` app (an adb-command manager) is installed, see Apps.
 
+**Switching OS.** u-boot picks the OS during the ~1 s green LED at power-on,
+from `env.txt` on `vendor_boot` (mounted on Fire OS at `/mnt/vendor_boot`).
+All three `uboot_cmd1/2/3` lines are empty, so it defaults to Fire OS; the
+toolbox's "Set boot order" writes `run coreelec` / `run storeboot` there.
+To get into CE: the CommandCraft tile at the start of the Shortcuts row →
+COREELEC. To get back: Kodi **Reboot** (lands on the Fire OS default). Not
+Power off - see the no-picture gotcha.
+
 ## Boot (`termux-boot/start-sshd`)
 
 Termux:Boot (GitHub build, must match the GitHub Termux's signature) runs
@@ -134,6 +152,10 @@ The Shortcuts row holds Termux:Widget pinned shortcuts. Each script in
 `shortcuts/tasks/` runs `su -c am start -n com.amazon.tv.settings.v2/…`
 (Display & Sounds, Network, Applications, My Fire TV, Remotes & Bluetooth,
 Preferences) or Equipment Control (`com.amazon.tv.devicecontrolsettings`).
+The first tile, **CommandCraft**, opens `com.prome3us.commandcraft` (reboot
+to CoreELEC/Fire OS/TWRP/...); its icon is Material `restart_alt`. Pinned
+shortcuts are appended near the end of the row and the order isn't in
+Projectivy's prefs, so move it with the remote (hold OK on the tile → Move).
 Icons are `shortcuts/icons/<name>.png` (Material icons, rendered from the
 `.svg` with `rsvg-convert -w 192`). To restore: copy to `~/.shortcuts/tasks`
 and `~/.shortcuts/icons` in Termux, then pin each via
@@ -148,12 +170,25 @@ Icons are fixed at pin time; re-pin after changing one.
   updating. Their APKs, plus the Appstore and old Prime Video, are in
   `apk-backup/` (git-ignored, 209 MB; also on the Cube in
   `~/amazon-apk-backup`): `adb install apk-backup/<pkg>/*.apk`.
-- **Prime Video** is the Android TV build (`com.amazon.amazonvideo.livingroom`,
-  via Aurora). The built-in `com.amazon.avod` only works inside the Amazon
-  launcher and is disabled.
+- **Prime Video** is the Android TV build (`com.amazon.amazonvideo.livingroom`),
+  patched with [morphe-androidtv-patches](https://github.com/ajstrick81/morphe-androidtv-patches)
+  to skip ads: 6.24.7 (`6.24.7+v16.0.0.332-allAbis`) with patches v1.63.0,
+  installed 2026-12-05. Only the versions listed in that repo are supported (newer
+  ones are not), so it's pinned in Aurora's ignore list. To redo it: get the
+  Android TV `.apkm` of a supported version from APKMirror, then in Morphe
+  Manager (≥ 2.5.0, on the phone) add the source
+  `https://morphe.software/add-source?github=ajstrick81/morphe-androidtv-patches`,
+  turn **off** "Optimize for device architecture" (the phone is arm64 and would
+  strip the `armeabi-v7a` libs the Cube needs), apply the default patches (Skip
+  ads + Disable auto-updates, not Clone) and *save* the APK. On the Cube:
+  `pm uninstall` the old one (signatures differ, so you have to sign in again), then
+  install by piping it in: `cat x.apk | su -c "pm install -S <size>"` (worked
+  2026-12-05; see the sideload note below for the path form failing). The previous
+  stock 6.24.15 splits are in `~/pv-6.24.15-backup` on the Cube. The built-in
+  `com.amazon.avod` only works inside the Amazon launcher and is disabled.
 - **Aurora Store** (F-Droid, anonymous login) installs everything else.
-  Auto-updates are on, with Tailscale and the four Amazon streaming apps in its
-  `ignored_update` table (set directly in its Room DB with `sqlite3`; chown the
+  Auto-updates are on, with Tailscale, the four Amazon streaming apps and the
+  patched Prime Video in its `ignored_update` table (set directly in its Room DB with `sqlite3`; chown the
   file back to Aurora's uid afterwards).
 - From GitHub releases: SmartTube (armeabi-v7a), Moonlight, Termux:Boot,
   Termux:Widget, and CommandCraft (`com.prome3us.commandcraft`) from
