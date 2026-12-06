@@ -6,7 +6,11 @@ Not managed by Nix — notes and backups so the setup can be redone or undone.
   32-bit userspace (`armeabi-v7a` only)
 - Bootloader unlocked, rooted with Magisk (Termux gets `su` without a prompt)
 - IP `192.168.1.190`, plugged into the Onkyo TX-SR393 → LG B4 input HDMI 3
-- SSH into Termux: `ssh cube` (alias in `shared/home-base.nix`)
+- SSH: `ssh cube` (alias in `shared/home-base.nix`) reaches Termux on Fire OS
+  or root on CoreELEC. Each OS has its own host key; both are in
+  `~/.ssh/known_hosts` as `cube` lines, so add the other one by hand on a new
+  machine (`ssh-keyscan -t ed25519 192.168.1.190`, swap the IP for `cube`).
+  CoreELEC's key login uses `/storage/.ssh/authorized_keys`.
 
 ## Gotchas
 
@@ -40,7 +44,59 @@ Not managed by Nix — notes and backups so the setup can be redone or undone.
   `uninstall.sh` cleaned `/data/adb/tailscale` and `service.d`).
 - `/data/adb/service.d/termux-sshd.sh` is part of the sshd/port-22 setup. Keep.
 
-## CoreELEC (not installed yet)
+## CoreELEC (dual-boot)
+
+Installed 2026-12-05: CoreELEC 22.0-Piers_rc1, eMMC dual-boot. It lives in a
+folder on Fire OS's `data` partition (`boot=FOLDER=/dev/data`, mounted as
+`/flash` and `/storage`), so a Fire OS factory reset or `/data` wipe deletes it.
+Same IP as Fire OS; `ssh cube` lands as root (see top).
+
+Setup done over SSH, Kodi driven through its JSON-RPC on `127.0.0.1:9090`:
+
+- SSH key-only: `/storage/.cache/services/sshd.conf` has
+  `SSH_ARGS="-o PasswordAuthentication=no -o KbdInteractiveAuthentication=no"`
+  (sshd.service only reads `SSH_ARGS`; the `SSHD_DISABLE_PW_AUTH` flag is for
+  the settings UI). Key in `/storage/.ssh/authorized_keys`.
+- Samba off (`/storage/.cache/services/samba.disabled`): it shipped with
+  `SAMBA_SECURE="false"`, i.e. anonymous read/write to Kodi's userdata from the LAN.
+- Jellyfin: the **Jellyfin for Kodi** add-on (`plugin.video.jellyfin`, add-on
+  playback mode) from the official repo zip
+  `https://kodi.jellyfin.org/py3/repository.jellyfin.kodi.zip`. The repo's
+  URLs 404 for curl: they only redirect to `py3/` for a Kodi user agent. It
+  finds `nixos-server` (`http://192.168.1.167:8096`) by autodiscovery; sign in
+  with a Jellyfin user from the TV (Quick Connect works, signed in as `jacob`).
+  If the first-run login gets cancelled, `systemctl restart kodi` brings it
+  back - the add-on's "Update password" entry crashes until a server is saved.
+- Audio: HDMI multichannel PCM at 5.1, passthrough on (HDMI device) so
+  AC3/E-AC3/DTS/TrueHD/DTS-HD go to the Onkyo as bitstream.
+- Video left at defaults: GUI 2160p60, refresh rate switching on start/stop.
+- Dolby Vision: CE loads Fire OS's own `dovi.ko` from `/android/vendor`
+  (`/sys/class/amdolby_vision/ko_info` says "FEL Supporter"), so profile 7
+  FEL remuxes play with the enhancement layer. TV-Led mode (right for the LG).
+  The Onkyo passes the B4's DV/HDR10/HLG EDID through (`/sys/class/amhdmitx/amhdmitx0/dv_cap`)
+  as long as it's in Enhanced mode (see Gotchas). Jellyfin add-on direct-plays
+  over HTTP (HEVC transcoding off, max bitrate unlimited); wifi 6 at ~700-960
+  Mbit/s is enough for remuxes, ethernet isn't plugged in.
+  Verified 2026-12-05 with 1917 (P7 FEL): kodi.log `OpenDecoder DOVI: ...
+  full enhancement layer`, dmesg `enable_fel 1` and two `amvdec_h265`
+  instances, output 2160p23.976 `EOTF: DV-Std` (`/sys/class/amhdmitx/amhdmitx0/config`).
+  MEL rips (e.g. The Batman) log `minimum enhancement layer` and a stream of
+  `DOLBY_BYPASS_EL` - expected, the EL carries nothing.
+- **HPD lock** (`/storage/.config/autostart.sh`: `echo hpd_lock1 >
+  /sys/class/amhdmitx/amhdmitx0/debug`). The Onkyo drops HDMI hotplug for ~1 s
+  on every mode change; without the lock hdmitx falls back to 720p60, Kodi
+  ignores the replug ("HDMI DRM connector is not ready") and playback stays
+  720p60. Symptom: `cat /sys/class/display/mode` says 720p60hz.
+- Language English (US) (`resource.language.en_us`, installed from the Kodi repo).
+- Skin: **Arctic Fuse 3** from jurialmunkey's repo
+  (`https://jurialmunkey.github.io/repository.jurialmunkey/`). Needs
+  Settings → Add-ons → Update mode "Any repositories" (`addons.updatemode=1`),
+  otherwise Kodi resolves `script.skinvariables` from the official repo
+  (2.1.33) and the install fails with "dependency on script.skinvariables
+  version 2.3.15 could not be satisfied". Its startup script throwing "Unable
+  to load special://skin/shortcuts/skinvariables-splash.json" just means the
+  skin got switched back to Estuary (the "Keep this change?" dialog defaults to No).
+- Device name `cube`.
 
 Official support since CE-NO 22 (dtb `t7_pop1-g_amazon_3rd_gen_cube.dtb`);
 USB boot or eMMC dual-boot. Install steps are in the XDA thread linked from
@@ -49,7 +105,7 @@ the [CoreELEC forum thread](https://discourse.coreelec.org/t/firetv-3rd-gen-cube
 with the Cube's dtb already set as `dtb.img`. Related tools from Pro-me3us
 (the unlock dev): `fire_remote_ir_programmer` (Fire remote IR codes, e.g.
 power-on from CE) and the CE addon `script.firecube.toolbox`. Their
-`CommandCraft` app is just an adb-command manager and isn't needed.
+`CommandCraft` app (an adb-command manager) is installed, see Apps.
 
 ## Boot (`termux-boot/start-sshd`)
 
@@ -100,7 +156,12 @@ Icons are fixed at pin time; re-pin after changing one.
   `ignored_update` table (set directly in its Room DB with `sqlite3`; chown the
   file back to Aurora's uid afterwards).
 - From GitHub releases: SmartTube (armeabi-v7a), Moonlight, Termux:Boot,
-  Termux:Widget. Steam Link and Projectivy via Aurora.
+  Termux:Widget, and CommandCraft (`com.prome3us.commandcraft`) from
+  Pro-me3us/CommandCraft's `gazelle` release (`raven` is the 2nd-gen Cube
+  build). Steam Link and Projectivy via Aurora.
+- Sideload with local adb, not `su -c pm install`: the latter fails with
+  "Failure calling service package: Failed transaction (2147483646)"
+  (2026-12-05), while `adb -s emulator-5554 install -r <apk>` works.
 - Screensaver: **Aerial Views** (`screensaver_components` set to
   `com.neilturner.aerialviews/.ui.screensaver.DreamActivity`), all overlay slots
   `EMPTY` and the bottom gradient off so nothing static sits on the OLED.

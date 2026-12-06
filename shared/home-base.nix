@@ -128,10 +128,13 @@
           HostKeyAlias tv
           User root
 
+        # Dual-boots Fire OS (Termux sshd) and CoreELEC on the same IP and
+        # port. known_hosts holds both host keys under `cube` (ssh accepts
+        # either), and Termux ignores the username, so root suits both.
         Host cube
           HostName 192.168.1.190
           HostKeyAlias cube
-          User shell
+          User root
 
         # Tailscale IP: it lives on another network, so .local (mDNS) never
         # resolves from here or from the server that builds for it.
