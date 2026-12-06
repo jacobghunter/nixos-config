@@ -63,6 +63,10 @@ in
         background_opacity = "0.0";
         dynamic_background_opacity = "yes";
         restore_session_after_logout = "yes";
+        # kitty saves the last window's state (maximized/fullscreen) too, so
+        # closing a SUPER+F-maximized kitty made every new one open maximized.
+        # Hyprland sizes the windows anyway.
+        remember_window_size = "no";
 
         allow_remote_control = "yes";
 
