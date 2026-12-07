@@ -27,9 +27,14 @@ start_or_resume_video() {
     fi
 
     if [ -d "$WORKSHOP_DIR" ]; then
-        linux-wallpaperengine --silent --fps 30 --scaling stretch \
-            --screen-root DP-1 --bg "$WORKSHOP_DIR/2557395646" \
-            --screen-root HDMI-A-1 --bg "$WORKSHOP_DIR/2984500160" > /dev/null 2>&1 &
+        # One process per monitor: since linux-wallpaperengine 0.0.1-unstable-
+        # 2026-10-30 (2026-12 flake update), a single process driving both
+        # screens drops the Outer Wilds scene's nebula haze on HDMI-A-1.
+        # --scaling applies to the --screen-root before it.
+        linux-wallpaperengine --silent --fps 30 \
+            --screen-root DP-1 --scaling stretch --bg "$WORKSHOP_DIR/2557395646" > /dev/null 2>&1 &
+        linux-wallpaperengine --silent --fps 30 \
+            --screen-root HDMI-A-1 --scaling stretch --bg "$WORKSHOP_DIR/2984500160" > /dev/null 2>&1 &
     fi
 
     CURRENT_STATE="video"
@@ -56,7 +61,10 @@ start_static() {
 }
 check_power() {
     # Auto-recover if the wallpaper engine crashed in the background
-    if [ "$CURRENT_STATE" = "video" ] && ! pgrep -f "linux-wallpaperengine" > /dev/null; then
+    # (one engine per monitor, so either one missing counts)
+    if [ "$CURRENT_STATE" = "video" ] && \
+       { ! pgrep -af "linux-wallpaperengine" | grep -q "DP-1" || \
+         ! pgrep -af "linux-wallpaperengine" | grep -q "HDMI-A-1"; }; then
         CURRENT_STATE="unknown"
     fi
 

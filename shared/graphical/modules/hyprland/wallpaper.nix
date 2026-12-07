@@ -36,6 +36,11 @@ in
       Description = "Power Monitor Wallpaper Service";
       After = [ "graphical-session.target" ];
       PartOf = [ "graphical-session.target" ];
+      # ExecStart is a fixed ~/.config path, so the unit never changed when
+      # the script did and a rebuild kept running the old one.
+      X-Restart-Triggers = [
+        (builtins.hashString "sha256" config.xdg.configFile."hypr/scripts/power_monitor.sh".text)
+      ];
     };
     Service = {
       ExecStart = "${config.xdg.configHome}/hypr/scripts/power_monitor.sh";
