@@ -1,6 +1,14 @@
 - hyprland right click context menu for (controlling visibility, sending to other workspaces, etc)
 - outline special workspace differently
 
+# Gaming / PC
+
+- re-enable VRR on DP-1 (nixos-pc/modules/hyprland/pc.lua, `vrr = 2`) once a
+  kernel update fixes it. Broke with linux-zen 7.0.10 -> 7.3.6 (2026-12):
+  fullscreen games ~2fps on screen with VRR on. Test with `rebuild-boot` +
+  reboot, vsync on, Caelestia game mode off. If still broken, report it to
+  drm/amd (gitlab.freedesktop.org/drm/amd) with kernel versions + dmesg.
+
 # Shell
 
 - copy last command output?

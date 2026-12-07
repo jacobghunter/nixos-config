@@ -18,20 +18,24 @@ hl.monitor({
     sdrbrightness = 2,
     sdrsaturation = 1.1,
     sdr_min_luminance = 0.005,
-    vrr = 2,
+    -- VRR off since 2026-12: with kernel zen 7.3.6 (7.0.10 was fine) VRR
+    -- engaging on DP-1 (175Hz, HDR, 10-bit) dropped synced presentation to
+    -- ~2fps on screen while games reported 240fps - with Xwayland or native
+    -- Wayland, old or new Mesa. vrr = 0 fixed vsync-on games; the kernel also
+    -- logged "DC: failed to blank crtc" / REG_WAIT timeouts on a live mode
+    -- change. TODO (todo.md): retry vrr = 2 after kernel updates - test with
+    -- `rebuild-boot` + reboot, never a live monitor change (that hung Hyprland).
+    vrr = 0,
 })
 
 hl.config({
     render = {
         direct_scanout = false,
     },
-    -- After the 2026-12 flake update (kernel zen 7.0 -> 7.3) synced
-    -- presentation to DP-1 dropped fullscreen games to ~2fps on screen while
-    -- DXVK still reported 240fps; happened via Xwayland and native Wayland,
-    -- with old Mesa too. Letting games that ask for tearing (vsync off) skip
-    -- Hyprland's frame timing fixes it - Caelestia's game mode does the same.
-    -- Only windows that request tearing are affected. VRR (vrr = 2 above) is
-    -- the untested suspect; vsync-on games/fullscreen video may still stutter.
+    -- Lets games that ask for it (vsync off) tear instead of waiting on
+    -- Hyprland's frame timing - only windows that request tearing are
+    -- affected. Found while chasing the VRR bug above (Caelestia's game mode
+    -- sets this, which is why it "fixed" games); kept for low-latency games.
     general = {
         allow_tearing = true,
     },
