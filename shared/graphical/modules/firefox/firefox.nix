@@ -99,6 +99,11 @@ in
               # Let single-label "go/<path>" URLs (see nixos-server/modules/caddy)
               # navigate instead of falling back to a DuckDuckGo search.
               "browser.fixup.domainwhitelist.go" = true;
+              # Old sidebar, so the tab-manager extension (Sidebery/TST) gets it
+              # to itself. Set by hand in about:config before; Firefox 161 (2026-12
+              # flake update) brought the new sidebar's tabs header back above it.
+              "sidebar.revamp" = false;
+              "sidebar.verticalTabs" = false;
             }
             (lib.mkIf cfg.hdr {
               "gfx.wayland.hdr" = true;
