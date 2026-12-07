@@ -25,6 +25,16 @@ hl.config({
     render = {
         direct_scanout = false,
     },
+    -- After the 2026-12 flake update (kernel zen 7.0 -> 7.3) synced
+    -- presentation to DP-1 dropped fullscreen games to ~2fps on screen while
+    -- DXVK still reported 240fps; happened via Xwayland and native Wayland,
+    -- with old Mesa too. Letting games that ask for tearing (vsync off) skip
+    -- Hyprland's frame timing fixes it - Caelestia's game mode does the same.
+    -- Only windows that request tearing are affected. VRR (vrr = 2 above) is
+    -- the untested suspect; vsync-on games/fullscreen video may still stutter.
+    general = {
+        allow_tearing = true,
+    },
 })
 
 -- Native workspace rules to set default layouts per monitor
