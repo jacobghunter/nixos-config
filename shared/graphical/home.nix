@@ -128,15 +128,19 @@ in
       };
     };
 
-    spicetify =
-      let
-        spicePkgs = inputs.spicetify-nix.legacyPackages.${pkgs.stdenv.hostPlatform.system};
-      in
-      {
-        enable = true;
-        theme = spicePkgs.themes.starryNight;
-        colorScheme = "Base";
-      };
+    spicetify = {
+      enable = true;
+    };
+
+    # spicetify =
+    #   let
+    #     spicePkgs = inputs.spicetify-nix.legacyPackages.${pkgs.stdenv.hostPlatform.system};
+    #   in
+    #   {
+    #     enable = true;
+    #     theme = spicePkgs.themes.starryNight;
+    #     colorScheme = "Base";
+    #   };
     # {
     #   enable = true;
     #   theme = spicePkgs.themes.dribbblish;
