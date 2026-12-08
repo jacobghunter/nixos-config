@@ -5,6 +5,13 @@
     loader.systemd-boot.enable = true;
     loader.efi.canTouchEfiVariables = true;
 
+    # The boot NVMe may sit in a USB enclosure; without these the initrd can't
+    # see it (nvme/xhci are already in the defaults for the internal M.2 slot).
+    initrd.availableKernelModules = [
+      "usb_storage"
+      "uas"
+    ];
+
     # QEMU emulation for cross-building aarch64
     binfmt.emulatedSystems = [ "aarch64-linux" ];
 
