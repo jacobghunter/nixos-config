@@ -15,6 +15,64 @@ let
   # find any usable optical drives". This renames each passed-through node
   # to the name /sys gives its device number. Runs as root at container
   # start (jlesage's cont-init.d); /bin/sh is the image's busybox.
+  # MakeMKV names each title "<disc>_tNN.mkv", but Jellyfin needs "SxxEyy" in
+  # the name to match a file to an episode. Renames a season folder's rips in
+  # title order (usually, not always, episode order - hence the plan with
+  # lengths first). Usage: name-episodes <dir> <show> <season> <first ep> [-y]
+  nameEpisodes = pkgs.writeShellApplication {
+    name = "name-episodes";
+    runtimeInputs = [
+      pkgs.mkvtoolnix-cli
+      pkgs.jq
+      pkgs.coreutils
+    ];
+    text = ''
+      if [ $# -lt 4 ]; then
+        echo "usage: name-episodes <dir> <show> <season> <first episode> [-y]" >&2
+        echo "  e.g. name-episodes \"/media/storage/shows/Show/Season 02\" Show 2 9" >&2
+        exit 1
+      fi
+      dir=$1 show=$2 season=$3 ep=$4 yes=''${5:-}
+
+      # MakeMKV's own files only, in title order (_t2 before _t10).
+      # Disc names have underscores too, so sort on the trailing number.
+      mapfile -t files < <(find "$dir" -maxdepth 1 -type f -name '*_t[0-9]*.mkv' -printf '%f\n' |
+        sed -E 's/^.*_t([0-9]+)\.mkv$/\1\t&/' | sort -n -k1,1 | cut -f2-)
+      if [ ''${#files[@]} -eq 0 ]; then
+        echo "no MakeMKV *_tNN.mkv files in $dir" >&2
+        exit 1
+      fi
+
+      targets=()
+      clash=0
+      for f in "''${files[@]}"; do
+        target=$(printf '%s S%02dE%02d.mkv' "$show" "$((10#$season))" "$((10#$ep))")
+        secs=$(mkvmerge -J "$dir/$f" | jq '.container.properties.duration / 1e9 | floor')
+        printf '%-45s %3d:%02d  ->  %s' "$f" $((secs / 60)) $((secs % 60)) "$target"
+        if [ -e "$dir/$target" ]; then
+          printf '   EXISTS'
+          clash=1
+        fi
+        printf '\n'
+        targets+=("$target")
+        ep=$((10#$ep + 1))
+      done
+      if [ "$clash" -eq 1 ]; then
+        echo "some targets already exist - nothing renamed" >&2
+        exit 1
+      fi
+
+      if [ "$yes" != "-y" ]; then
+        read -r -p "Rename these ''${#files[@]} files? [y/N] " answer
+        [ "$answer" = y ] || [ "$answer" = Y ] || { echo "nothing renamed"; exit 0; }
+      fi
+      for i in "''${!files[@]}"; do
+        mv -n -- "$dir/''${files[$i]}" "$dir/''${targets[$i]}"
+      done
+      echo "renamed ''${#files[@]} files"
+    '';
+  };
+
   fixDeviceNames = pkgs.writeScript "makemkv-fix-device-names" ''
     #!/bin/sh
     tmp=$(mktemp -d /dev/fix-names.XXXXXX) || exit 0
@@ -149,6 +207,8 @@ in
     # /dev/sgN (SCSI generic) nodes don't exist unless this is loaded - it's
     # not autoloaded by NixOS's default kernel/udev setup.
     boot.kernelModules = [ "sg" ];
+
+    environment.systemPackages = [ nameEpisodes ];
 
     virtualisation = {
       docker.enable = lib.mkDefault true;
