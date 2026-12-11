@@ -26,6 +26,11 @@ Not managed by Nix — notes so the setup can be redone or undone.
     to LG Home. The TV runs the fixed, re-runnable copy in
     `openhome/replace.sh`; the original is at `/home/root/replace.sh.openhome-orig`.
     Re-applying from OpenHome's settings overwrites the fix — copy it back.
+  - That copy also defers itself: at boot it only starts a background worker
+    that waits for `/tmp/boot-done` and the TV to be on, then patches and
+    restarts sam with a 10 s stop limit (log: `/tmp/openhome-replace.log`). The
+    Home button goes to LG Home for the first ~20 s after power-on. The
+    previous inline version is at `/home/root/replace.sh.pre-deferred`.
   - OpenHome auto-detects the method from `systemUi.js`, so once it's patched
     (or emptied) it wrongly switches to "webOS 25-26 (Default App)". Keep it on
     "webOS 6-24".
@@ -101,3 +106,24 @@ admin console or it will need a fresh `tailscale up` login every few months.
   `--socket=/tmp/tailscaled.sock`.
 - Upgrade: replace the two binaries with a newer `tailscale_*_arm64.tgz` from
   pkgs.tailscale.com/stable (stop it first).
+
+## Homebrew Channel failsafe mode
+
+The startup script sets `/var/luna/preferences/webosbrew_failsafe`, runs
+`init.d`, waits 10 s and clears it. A reboot before that leaves the flag set,
+and the next boot is a failsafe boot: telnet on port 23 (root, no password),
+no SSH, no `init.d`, and a toast/alert. The flag is cleared during that boot,
+so a plain reboot gets back to normal.
+
+2026-12-10: the TV was switched off ~54 s into a boot, the power-off hung, the
+watchdog rebooted it (power-on reason `rebootByTimeout` in
+`/var/log/bootd.log`) and it came up in failsafe. The old inline `replace.sh`
+was in `restart sam` at the time: stopping sam waits on AirPlay's
+`LunaExecutable`, which ignores SIGTERM, so sam stayed down for its full 90 s
+stop timeout on every boot. Fixed by deferring `replace.sh` (above).
+
+Debugging one: `/var/log` is tmpfs and LG's previous-boot log dump
+(`/var/spool/rdxd`) is made read-only by the Homebrew Channel, so the hung
+boot's logs are gone. What survives: `/var/lib/webosbrew/lifesgoodwithoutspying.log`
+(timestamps when `init.d` got that far) and
+`/mnt/lg/cmn_data/tvpower/webos_offhistory` (power-off times, with uptime).
