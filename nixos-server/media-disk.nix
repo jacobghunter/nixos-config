@@ -74,11 +74,12 @@ in
       }
       {
         # Boot drive (256GB NVMe, 2026-12-07; replaced the WD Blue HDD that
-        # stood in after the Micron M500 SSD died 2026-11-27). Assumes the
-        # internal M.2 slot; -d removable so smartd skips it instead of exiting
-        # if it's still in the USB enclosure. Short test weekly, long monthly.
-        device = "/dev/nvme0";
-        options = "-d nvme -d removable -a -s (S/../../7/02|L/../15/./02) -W 4,60,70 -M exec ${ntfyAlert}";
+        # stood in after the Micron M500 SSD died 2026-11-27), in the internal
+        # M.2 slot since 2026-12-10. By serial so a second NVMe can't take its
+        # place as nvme0. No -d removable: it's the root disk, so if smartd
+        # can't open it that should fail loudly. Short test weekly, long monthly.
+        device = "/dev/disk/by-id/nvme-WDC_PC_SN520_SDAPNUW-256G-1006_184329804394";
+        options = "-d nvme -a -s (S/../../7/02|L/../15/./02) -W 4,60,70 -M exec ${ntfyAlert}";
       }
     ];
   };
