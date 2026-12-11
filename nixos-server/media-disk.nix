@@ -73,10 +73,12 @@ in
         options = "-d sat -d removable -a -o on -S on -n standby,q -s (S/../../7/03|L/../01/./04) -W 4,50,55 -M exec ${ntfyAlert}";
       }
       {
-        # Boot drive (WD Blue 2.5" HDD; replaced the Micron M500 SSD that died
-        # 2026-11-27). Short test weekly, long test monthly (~2h). HDD temps.
-        device = "/dev/disk/by-id/ata-WDC_WD5000LPLX-75ZNTT0_WXE1A889U3EA";
-        options = "-a -o on -S on -s (S/../../7/02|L/../15/./02) -W 4,50,55 -M exec ${ntfyAlert}";
+        # Boot drive (256GB NVMe, 2026-12-07; replaced the WD Blue HDD that
+        # stood in after the Micron M500 SSD died 2026-11-27). Assumes the
+        # internal M.2 slot; -d removable so smartd skips it instead of exiting
+        # if it's still in the USB enclosure. Short test weekly, long monthly.
+        device = "/dev/nvme0";
+        options = "-d nvme -d removable -a -s (S/../../7/02|L/../15/./02) -W 4,60,70 -M exec ${ntfyAlert}";
       }
     ];
   };
