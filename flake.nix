@@ -390,6 +390,7 @@
 
             # Shared configurations
             ./shared/configuration.nix
+            ./shared/modules/tailscale/tailscale.nix
 
             # Home Manager
             home-manager.nixosModules.home-manager
