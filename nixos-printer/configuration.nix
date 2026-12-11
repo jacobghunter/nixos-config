@@ -1,7 +1,10 @@
 _:
 
 {
-  imports = [ ./klipper.nix ];
+  imports = [
+    ./klipper.nix
+    ./wifi-watchdog.nix
+  ];
 
   networking = {
     hostName = "nixos-printer";
@@ -29,6 +32,14 @@ _:
     PasswordAuthentication = false;
     PermitRootLogin = "no";
   };
+
+  # Tailnet membership only (no routes): makes the printer reachable as
+  # nixos-printer.tail69efc.ts.net, which the fleet SSH config already falls
+  # back to when .local doesn't resolve, and shows "offline, last seen ..." in
+  # `tailscale status` instead of a bare resolve error when wifi dies. After the
+  # first deploy, run `sudo tailscale up` once and log in through the printed
+  # URL, then disable key expiry for this machine in the admin console.
+  modules.tailscale.enable = true;
 
   # No sudo password — local network only, quick bootstrap.
   security.sudo.wheelNeedsPassword = false;
