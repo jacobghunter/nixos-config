@@ -12,7 +12,7 @@ nothing until it's added there.
 
 | Host | Hardware | Role |
 |---|---|---|
-| `nixos-server` | Dell OptiPlex 3060, x86_64 | Always on. Jellyfin, Calibre-Web, homepage, attic cache, caddy, backup Pi-hole, Tailscale subnet router + exit node, nightly restic backups, Claude Code Remote Control. Builds for the Pis. |
+| `nixos-server` | Dell OptiPlex 5000 SFF (i5-12500, UHD 770), x86_64. Static 192.168.1.167. | Always on. Jellyfin, Calibre-Web, homepage, attic cache, caddy, backup Pi-hole, Tailscale subnet router + exit node, nightly restic backups, Claude Code Remote Control. Builds for the Pis. |
 | `nixos-pc` | x86_64 desktop | Hyprland, gaming. Often asleep - `wake-pc` on the server wakes it. |
 | `nixos-laptop` | ThinkPad E15, x86_64 | Hyprland. Roams; only reachable when awake. |
 | `nixos-wsl` | WSL on the PC | Rarely reachable. |
