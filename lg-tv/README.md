@@ -79,6 +79,11 @@ only, no firmware changes): ThinQ (`iot-client`, `lg.thinqai.adapter`), Alexa
 (`performer`). The remote's voice button, Alexa and ThinQ phone control no
 longer work. AirPlay and Chromecast are left alone.
 
+Source: `90-lg-trim`. Restarting sam relaunches `performer`, so it trims a
+second time once OpenHome's deferred `replace.sh` worker has finished (it
+waits on the worker's lock). The previous version is at
+`/home/root/90-lg-trim.orig`.
+
 Undo: `ssh tv rm /var/lib/webosbrew/init.d/90-lg-trim` and reboot. If the TV
 misbehaves and SSH is unreachable, the Homebrew Channel's failsafe mode skips
 all `init.d` scripts.
