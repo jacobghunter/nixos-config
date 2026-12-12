@@ -31,6 +31,11 @@
   # PM). An Arc A310 (DG2) also won't initialize without its GuC/HuC; it isn't
   # fitted since the move to the OptiPlex 5000 (2026-12-12).
   hardware.enableRedistributableFirmware = true;
+  # This host has no hardware-configuration.nix (disko does the disks), so
+  # nothing else turns early microcode loading on and the CPU only gets what
+  # the BIOS ships. Same rev today (0x3e on BIOS 1.42.0, 2026-12-12); this picks
+  # up Intel's later fixes without waiting for a Dell BIOS release.
+  hardware.cpu.intel.updateMicrocode = true;
 
   networking = {
     hostName = "nixos-server";
