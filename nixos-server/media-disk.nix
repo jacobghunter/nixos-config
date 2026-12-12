@@ -73,13 +73,17 @@ in
         options = "-d sat -d removable -a -o on -S on -n standby,q -s (S/../../7/03|L/../01/./04) -W 4,50,55 -M exec ${ntfyAlert}";
       }
       {
-        # Boot drive (256GB NVMe, 2026-12-07; replaced the WD Blue HDD that
-        # stood in after the Micron M500 SSD died 2026-11-27), in the internal
-        # M.2 slot since 2026-12-10. By serial so a second NVMe can't take its
+        # Boot drive: 256GB Samsung PM991a NVMe from the OptiPlex 5000
+        # (2026-12-12; before it a WD SN520, a WD Blue HDD stand-in and the
+        # Micron M500 that died 2026-11-27). By serial so a second NVMe can't take its
         # place as nvme0. No -d removable: it's the root disk, so if smartd
         # can't open it that should fail loudly. Short test weekly, long monthly.
-        device = "/dev/disk/by-id/nvme-WDC_PC_SN520_SDAPNUW-256G-1006_184329804394";
-        options = "-d nvme -a -s (S/../../7/02|L/../15/./02) -W 4,60,70 -M exec ${ntfyAlert}";
+        # Temps: the PM991a's own limits are 83C warning / 85C critical
+        # (wctemp/cctemp). Bare in the SFF's M.2 slot it touched 74C copying
+        # ~5GB on 2026-12-12 with no throttling, which tripped the old 60/70
+        # thresholds; 75/80 still alerts before the drive starts throttling.
+        device = "/dev/disk/by-id/nvme-PM991a_NVMe_Samsung_256GB__S660NX2T557280";
+        options = "-d nvme -a -s (S/../../7/02|L/../15/./02) -W 4,75,80 -M exec ${ntfyAlert}";
       }
     ];
   };
