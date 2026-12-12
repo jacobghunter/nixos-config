@@ -64,6 +64,15 @@
 
     nix-vscode-extensions.url = "github:nix-community/nix-vscode-extensions";
 
+    # Hyprland plugin source, tracking upstream main. A flake input (not
+    # fetchFromGitHub rev = "main") so flake.lock pins the commit + hash:
+    # the old fixed sha256 broke fresh builds every time upstream pushed
+    # (hash mismatch, 2026-12-12). `nix flake update` moves it forward.
+    split-monitor-workspaces = {
+      url = "github:zjeffer/split-monitor-workspaces";
+      flake = false;
+    };
+
     # Server specific
     disko.url = "github:nix-community/disko";
     disko.inputs.nixpkgs.follows = "nixpkgs";

@@ -1347,6 +1347,7 @@
         "nixpkgs": "nixpkgs_8",
         "noctalia": "noctalia",
         "spicetify-nix": "spicetify-nix",
+        "split-monitor-workspaces": "split-monitor-workspaces",
         "superpowers": "superpowers",
         "webos-dev-manager": "webos-dev-manager",
         "zen-browser": "zen-browser"
@@ -1370,6 +1371,22 @@
       "original": {
         "owner": "Gerg-L",
         "repo": "spicetify-nix",
+        "type": "github"
+      }
+    },
+    "split-monitor-workspaces": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796322624,
+        "narHash": "sha256-Ywe2bOwL3IAe7edaSTAI2mdACkZnmsYzeDhHhmNUs5A=",
+        "owner": "zjeffer",
+        "repo": "split-monitor-workspaces",
+        "rev": "de74d314dc441fbb92026299455d0862d68b8e66",
+        "type": "github"
+      },
+      "original": {
+        "owner": "zjeffer",
+        "repo": "split-monitor-workspaces",
         "type": "github"
       }
     },
