@@ -17,15 +17,21 @@ let
   # writes EnableSegmentDeletion. This only touches the keys below and leaves
   # the rest editable from the dashboard.
   encodingSettings = {
-    # UHD 770 (i5-12500, Gen12) since 2026-12-12. VA-API was chosen on the
-    # old UHD 630 (Gen9), where jellyfin-ffmpeg's oneVPL runtime didn't work;
-    # Gen12 could do QSV too, but VA-API works and needs nothing extra.
-    HardwareAccelerationType = "vaapi";
-    VaapiDevice = "/dev/dri/renderD128";
+    # QSV on the UHD 770 (i5-12500, Gen12), which Jellyfin recommends for
+    # Intel Gen12+. Needs vpl-gpu-rt (below) - without it every QSV session
+    # fails with "Error creating a MFX session: -9". Was VA-API on the 3060's
+    # UHD 630, which vpl-gpu-rt doesn't support.
+    HardwareAccelerationType = "qsv";
+    QsvDevice = "/dev/dri/renderD128";
     EnableHardwareEncoding = "true";
-    # HEVC output is what makes 4K fit under RemoteClientBitrateLimit (~2.6x
-    # realtime at 4K was on the UHD 630; the 770 is faster). Jellyfin (10.11)
-    # only encodes 8-bit Main here, even when the client asks for main10 + HDR10.
+    # Low-power (VDENC) encoders: faster than the full encoder on Gen12
+    # (~2.2x vs ~1.6x on a 4K HEVC test, 2026-12-12). Need HuC firmware for
+    # bitrate control - dmesg should say "HuC: authenticated".
+    EnableIntelLowPowerHevcHwEncoder = "true";
+    EnableIntelLowPowerH264HwEncoder = "true";
+    # HEVC output is what makes 4K fit under RemoteClientBitrateLimit. Jellyfin
+    # (10.11) only encodes 8-bit Main here, even when the client asks for
+    # main10 + HDR10.
     AllowHevcEncoding = "true";
     # HDR -> SDR via OpenCL on the GPU (intel-compute-runtime-legacy1). Every
     # HDR transcode gets tonemapped whatever the client supports - with this
@@ -36,14 +42,13 @@ let
     # Pause transcodes that are far enough ahead, and clean up old segments.
     EnableThrottling = "true";
     EnableSegmentDeletion = "true";
-    # Becomes hevc_vaapi -compression_level 7. The UHD 630 only accepted levels
-    # 1, 4 and 7 - slower/slow/fast/faster (2, 3, 5, 6) failed every transcode
-    # with "Error encoding a frame: Input/output error" - and medium (4) only
-    # ran ~1x at 4K next to a second stream, so veryfast kept two streams
-    # working. Not re-tested on the UHD 770; veryfast is still safe.
+    # Becomes hevc_qsv -preset veryfast. Kept from the UHD 630, where VA-API
+    # only took levels 1/4/7 and medium ran ~1x at 4K next to a second stream;
+    # QSV takes every preset, so this can be revisited.
     EncoderPreset = "veryfast";
-    # Everything the UHD 770 decodes in hardware (vainfo, 2026-12-12); AV1 is
-    # new with Gen12 - the UHD 630 had none.
+    # Everything the iGPU can decode. AV1 since the move to the i5-12500
+    # (UHD 770, Gen12) - decode only, it has no AV1 encoder (vainfo lists just
+    # VAEntrypointVLD for AV1Profile0), so output stays HEVC/H.264.
     HardwareDecodingCodecs = [
       "av1"
       "h264"
@@ -124,10 +129,6 @@ let
   '';
 in
 {
-  nixpkgs.config.packageOverrides = pkgs: {
-    intel-vaapi-driver = pkgs.intel-vaapi-driver.override { enableHybridCodec = true; };
-  };
-
   environment.sessionVariables = {
     LIBVA_DRIVER_NAME = "iHD";
   };
@@ -135,10 +136,11 @@ in
   hardware.graphics = {
     enable = true;
     extraPackages = with pkgs; [
-      intel-ocl
+      # iHD VA-API driver: QSV decodes/encodes through it.
       intel-media-driver
-      intel-vaapi-driver
-      libva-vdpau-driver
+      # oneVPL runtime for Gen12+ - what QSV actually loads.
+      vpl-gpu-rt
+      # OpenCL for tonemapping. Still sees the UHD 770 (checked 2026-12-12).
       intel-compute-runtime-legacy1
     ];
   };
