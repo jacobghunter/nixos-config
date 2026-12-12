@@ -81,8 +81,11 @@
     # afterwards re-check in the BIOS: SATA/NVMe Operation = AHCI/NVMe (vmd in
     # the initrd covers RAID On, but AHCI is intended), Secure Boot off
     # (systemd-boot is unsigned), AC Recovery = Power On, Deep Sleep off /
-    # Wake on LAN = LAN Only, SupportAssist OS Recovery off, and that it still
-    # boots "Linux Boot Manager". A BIOS update can reset any of those.
+    # Wake on LAN = LAN Only, SupportAssist OS Recovery off, Warnings and
+    # Errors = Continue on Warnings and Errors (headless - a POST prompt would
+    # hang it), BIOSConnect off (fwupd covers updates; it had a pre-boot RCE,
+    # CVE-2021-21571), and that it still boots "Linux Boot Manager". A BIOS
+    # update can reset any of those. Last two set via sysman on 2026-12-12.
     # BIOS settings are also scriptable from here via dell-wmi-sysman
     # (/sys/class/firmware-attributes/dell-wmi-sysman/attributes).
     fwupd.enable = true;
