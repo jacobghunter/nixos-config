@@ -1,0 +1,18 @@
+#!/bin/sh
+# Stops LG ThinQ, Alexa and voice-assistant services a while after boot.
+# Nothing in LG firmware is modified; delete this file to undo.
+# Installed as /var/lib/webosbrew/init.d/90-lg-trim.
+trim() {
+	systemctl stop iot-client.service
+	killall iot-client lg.thinqai.adapter performer amazon-alexa-adapter amazon-alexa-vsk
+}
+(
+	sleep 90
+	trim
+	# OpenHome's deferred replace.sh restarts sam after this, which relaunches
+	# performer (seen 2026-12-12). Its worker holds this lock until it exits,
+	# so wait for it and trim again. No lock holder: returns at once.
+	flock /tmp/openhome-replace.lock true
+	trim
+) >/dev/null 2>&1 &
+exit 0
