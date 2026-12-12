@@ -27,8 +27,9 @@
       "net.ipv4.tcp_congestion_control" = "bbr";
     };
   };
-  # linux-firmware: Arc A310 (DG2) won't initialize without its GuC/HuC blobs;
-  # also gives the UHD 630 its DMC (runtime PM) and the r8169 NIC its firmware.
+  # linux-firmware: GuC/HuC/DMC blobs for the UHD 770 (media engines, runtime
+  # PM). An Arc A310 (DG2) also won't initialize without its GuC/HuC; it isn't
+  # fitted since the move to the OptiPlex 5000 (2026-12-12).
   hardware.enableRedistributableFirmware = true;
 
   networking = {
@@ -69,12 +70,14 @@
     # For local llms
     ollama.enable = true;
 
-    # Firmware updates (Dell OptiPlex 3060, BIOS 1.26.0 since 2026-12-01).
+    # Firmware updates (Dell OptiPlex 5000 SFF, BIOS 1.42.0 as of 2026-12-12).
     # Only refreshes the list of available updates - never installs on its
     # own. `fwupdmgr get-updates` to check, `sudo fwupdmgr update` to install;
-    # afterwards re-check in the BIOS: AC Recovery = Power On, Continue on
-    # Warnings and Errors, Deep Sleep off / Wake on LAN = LAN Only, and that it
-    # still boots "Linux Boot Manager". A BIOS update can reset any of those.
+    # afterwards re-check in the BIOS: SATA/NVMe Operation = AHCI/NVMe (vmd in
+    # the initrd covers RAID On, but AHCI is intended), Secure Boot off
+    # (systemd-boot is unsigned), AC Recovery = Power On, Deep Sleep off /
+    # Wake on LAN = LAN Only, SupportAssist OS Recovery off, and that it still
+    # boots "Linux Boot Manager". A BIOS update can reset any of those.
     # BIOS settings are also scriptable from here via dell-wmi-sysman
     # (/sys/class/firmware-attributes/dell-wmi-sysman/attributes).
     fwupd.enable = true;
