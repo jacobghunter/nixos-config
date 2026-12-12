@@ -1,15 +1,17 @@
-# Boot drive: 256GB WD SN520 NVMe (formatted in a Best Buy NS-PCNVMEHDE USB
-# enclosure 2026-12-07, internal M.2 slot since 2026-12-10; replaced the WD
-# Blue HDD that stood in after the Micron M500 died). `device` is only read when disko formats - mounts go by
-# partlabel (disk-nvme-ESP / disk-nvme-root), so the drive boots the same from
-# the USB enclosure or the internal M.2 slot. The disk is named `nvme`, not
-# `main`, so its partlabels can't collide with the old WD's disk-main-* ones.
+# Boot drive: the 256GB Samsung PM991a NVMe that shipped in the OptiPlex 5000 SFF (i5-12500),
+# installed 2026-12-12 when the server moved off the OptiPlex 3060. Before
+# that: a 256GB WD SN520 (2026-12-07), a WD Blue HDD stand-in, and the Micron
+# M500 that died 2026-11-27. `device` is only read when disko formats - mounts
+# go by partlabel (disk-boot-ESP / disk-boot-root). The disk is named `boot`,
+# not `nvme` or `main`, so its partlabels can't collide with the SN520's
+# disk-nvme-* or the old WD's disk-main-* when either is plugged in to copy
+# data off.
 {
   disko.devices = {
     disk = {
-      nvme = {
+      boot = {
         type = "disk";
-        device = "/dev/disk/by-id/nvme-WDC_PC_SN520_SDAPNUW-256G-1006_184329804394";
+        device = "/dev/disk/by-id/nvme-PM991a_NVMe_Samsung_256GB__S660NX2T557280";
         content = {
           type = "gpt";
           partitions = {

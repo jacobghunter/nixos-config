@@ -7,9 +7,13 @@
 
     # The boot NVMe may sit in a USB enclosure; without these the initrd can't
     # see it (nvme/xhci are already in the defaults for the internal M.2 slot).
+    # vmd: Dell ships the 5000 with SATA/NVMe Operation = "RAID On", which
+    # hides the NVMe behind Intel VMD. Set to AHCI/NVMe in the BIOS; this is
+    # so a BIOS reset doesn't leave the initrd unable to find root.
     initrd.availableKernelModules = [
       "usb_storage"
       "uas"
+      "vmd"
     ];
 
     # QEMU emulation for cross-building aarch64
@@ -210,7 +214,8 @@
     # off 80, which caddy owns: http://server.home:8053/admin
     pihole = {
       enable = true;
-      interface = "enp1s0";
+      # Onboard Intel I219 on the OptiPlex 5000 (was enp1s0 on the 3060).
+      interface = "enp0s31f6";
       webPort = 8053;
     };
 
