@@ -262,12 +262,8 @@ in
     };
 
     xdg.configFile = {
-      "hypr/plugins/split-monitor-workspaces".source = pkgs.fetchFromGitHub {
-        owner = "zjeffer";
-        repo = "split-monitor-workspaces";
-        rev = "main"; # Or pin to a specific commit hash for stability
-        sha256 = "sha256-ZmZt7BXXUWXULoaOKjDZB6Rql4Gapowv5aF4YgS8fSo=";
-      };
+      # Tracks upstream main via the flake input (locked in flake.lock).
+      "hypr/plugins/split-monitor-workspaces".source = inputs.split-monitor-workspaces;
 
       "hypr/hyprland.lua".text = builtins.readFile ./hyprland.lua;
 
