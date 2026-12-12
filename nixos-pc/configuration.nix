@@ -85,6 +85,8 @@
     firewall.allowedTCPPorts = [
       7236
       7250
+      # Terraria
+      7777
     ];
   };
 
