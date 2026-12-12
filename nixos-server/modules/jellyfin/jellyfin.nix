@@ -33,7 +33,7 @@ let
     # (10.11) only encodes 8-bit Main here, even when the client asks for
     # main10 + HDR10.
     AllowHevcEncoding = "true";
-    # HDR -> SDR via OpenCL on the GPU (intel-compute-runtime-legacy1). Every
+    # HDR -> SDR via OpenCL on the GPU (intel-compute-runtime). Every
     # HDR transcode gets tonemapped whatever the client supports - with this
     # off, 8-bit output would carry the HDR picture untonemapped instead.
     EnableTonemapping = "true";
@@ -140,8 +140,10 @@ in
       intel-media-driver
       # oneVPL runtime for Gen12+ - what QSV actually loads.
       vpl-gpu-rt
-      # OpenCL for tonemapping. Still sees the UHD 770 (checked 2026-12-12).
-      intel-compute-runtime-legacy1
+      # OpenCL for tonemapping. Not -legacy1 (Gen8-11, needed on the UHD 630):
+      # it still runs on the UHD 770 but tonemapped 4K HDR at 1.09x realtime,
+      # this does 3.2x (hevc_qsv, 2026-12-12).
+      intel-compute-runtime
     ];
   };
 
