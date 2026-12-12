@@ -31,8 +31,32 @@
   # also gives the UHD 630 its DMC (runtime PM) and the r8169 NIC its firmware.
   hardware.enableRedistributableFirmware = true;
 
-  networking.hostName = "nixos-server";
-  networking.networkmanager.enable = true;
+  networking = {
+    hostName = "nixos-server";
+    networkmanager.enable = true;
+
+    # Static 192.168.1.167: server.home, go, the attic substituter, Pi deploys and
+    # every host's backup DNS point there. On the move to the OptiPlex 5000
+    # (2026-12-12) the router kept handing the new MAC a never-expiring .53 lease
+    # despite a .167 reservation, so the address no longer depends on DHCP. The
+    # router reservation for 08:92:04:dc:66:bf stays, so .167 can't be leased to
+    # anything else. DNS matches what DHCP gave: primary Pi-hole, then our own.
+    networkmanager.ensureProfiles.profiles.lan = {
+      connection = {
+        id = "lan";
+        type = "ethernet";
+        interface-name = "enp0s31f6";
+        # Wins over NM's auto-created "Wired connection 1" (priority 0).
+        autoconnect-priority = 10;
+      };
+      ipv4 = {
+        method = "manual";
+        address1 = "192.168.1.167/24,192.168.1.1";
+        dns = "192.168.1.14;192.168.1.167;";
+      };
+      ipv6.method = "auto";
+    };
+  };
 
   services = {
     # SSH for remote access
