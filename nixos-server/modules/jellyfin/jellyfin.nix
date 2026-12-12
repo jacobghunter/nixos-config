@@ -40,8 +40,11 @@ let
     # with "Error encoding a frame: Input/output error". medium (4) only runs
     # ~1x at 4K next to a second stream, so veryfast keeps two streams working.
     EncoderPreset = "veryfast";
-    # Everything the UHD 630 can decode (no AV1 on Gen9).
+    # Everything the iGPU can decode. AV1 since the move to the i5-12500
+    # (UHD 770, Gen12) - decode only, it has no AV1 encoder (vainfo lists just
+    # VAEntrypointVLD for AV1Profile0), so output stays HEVC/H.264.
     HardwareDecodingCodecs = [
+      "av1"
       "h264"
       "hevc"
       "mpeg2video"
