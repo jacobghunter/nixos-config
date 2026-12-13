@@ -46,7 +46,6 @@
 
   programs.mangohud = {
     enable = true;
-    enableSessionWide = true;
     settings = {
       legacy_layout = false;
       cpu_stats = true;
