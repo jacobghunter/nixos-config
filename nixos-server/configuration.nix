@@ -37,6 +37,18 @@
   # up Intel's later fixes without waiting for a Dell BIOS release.
   hardware.cpu.intel.updateMicrocode = true;
 
+  # Compressed swap in RAM. With 15GiB and no swap at all, a Windows install
+  # VM (-m 8G) on top of Jellyfin/Docker froze the box on 2026-12-13 15:53:
+  # kernel still answered TCP, but sshd/caddy never replied and the journal
+  # stopped until a hard power cycle ~3h later. zram lets the kernel push
+  # cold pages out (zstd, ~3:1) instead of thrashing executable pages, and
+  # gives systemd-oomd swap usage to act on. No disk swap on the NVMe.
+  zramSwap = {
+    enable = true;
+    algorithm = "zstd";
+    memoryPercent = 50;
+  };
+
   networking = {
     hostName = "nixos-server";
     networkmanager.enable = true;
