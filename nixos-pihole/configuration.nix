@@ -1,6 +1,17 @@
-_:
+{ pkgs, ... }:
 
 {
+  # Power nixos-server back on if it's ever left off (shut down, or a reboot
+  # that ended powered down). Its BIOS has Wake on LAN = LAN Only and Deep
+  # Sleep off; WoL is a LAN broadcast that doesn't cross Tailscale, so from
+  # away: `ssh nixos-pihole wake-server`. Doesn't help a hung box - that's
+  # the server's hardware watchdog.
+  environment.systemPackages = [
+    (pkgs.writeShellScriptBin "wake-server" ''
+      ${pkgs.wakeonlan}/bin/wakeonlan -i 192.168.1.255 08:92:04:dc:66:bf
+    '')
+  ];
+
   networking = {
     hostName = "nixos-pihole";
   };
