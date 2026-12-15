@@ -25,7 +25,46 @@
     kernel.sysctl = {
       "net.core.default_qdisc" = "fq";
       "net.ipv4.tcp_congestion_control" = "bbr";
+
+      # Headless and often unattended for weeks: a crashed kernel should
+      # reboot, not sit on a frozen screen nobody sees. Panic -> reboot after
+      # 10s; an oops (e.g. a GPU driver bug) or a hard-locked CPU (caught by
+      # the NMI watchdog) panics instead of limping on half-dead. Soft lockup
+      # and hung-task panics stay off: the USB media drive can stall I/O for
+      # minutes without anything being wrong.
+      "kernel.panic" = 10;
+      "kernel.panic_on_oops" = 1;
+      "kernel.hardlockup_panic" = 1;
     };
+
+    # The OptiPlex exposes two hardware watchdogs: iTCO_wdt (the PCH TCO
+    # timer, the long-standing one) and intel_oc_wdt (newer driver, probes
+    # first and takes /dev/watchdog0). Keep only iTCO so systemd's default
+    # /dev/watchdog0 is the one we've tested.
+    blacklistedKernelModules = [ "intel_oc_wdt" ];
+  };
+
+  # Hardware watchdog: PID 1 pets it every ~15s; if the kernel or systemd
+  # wedges, the board resets itself after 30s. The 2026-12-13 freeze sat dead
+  # for ~3h until a manual power cycle - this is what would have caught it.
+  # RebootWatchdogSec (systemd default 10min) covers a reboot that hangs.
+  # Needs BIOS "Watchdog Timer Support" = Enabled: with it Disabled (the Dell
+  # default) iTCO arms fine but never resets the board - crash test on
+  # 2026-12-13 hung until a manual power cycle. Enabled, the same test on
+  # 2026-12-14 rebooted by itself ~80s after the crash (2x30s + POST).
+  # To re-test: `sudo sysctl kernel.panic=0`, then
+  # `echo c | sudo tee /proc/sysrq-trigger`.
+  systemd.settings.Manager.RuntimeWatchdogSec = "30s";
+
+  # systemd-oomd ran but watched no cgroups (all of these default to false),
+  # so the zram below gave it nothing to act on. With these, each slice gets
+  # ManagedOOMMemoryPressure=kill at 80%: under sustained thrashing oomd kills
+  # the worst cgroup - a runaway VM or encode job, or worst case a service
+  # that then restarts on its own - instead of the whole box freezing.
+  systemd.oomd = {
+    enableRootSlice = true;
+    enableSystemSlice = true;
+    enableUserSlices = true;
   };
   # linux-firmware: GuC/HuC/DMC blobs for the UHD 770 (media engines, runtime
   # PM). An Arc A310 (DG2) also won't initialize without its GuC/HuC; it isn't
@@ -95,7 +134,7 @@
     # (systemd-boot is unsigned), AC Recovery = Power On, Deep Sleep off /
     # Wake on LAN = LAN Only, SupportAssist OS Recovery off, Warnings and
     # Errors = Continue on Warnings and Errors (headless - a POST prompt would
-    # hang it), BIOSConnect off (fwupd covers updates; it had a pre-boot RCE,
+    # hang it), Watchdog Timer Support = Enabled (see the watchdog below), BIOSConnect off (fwupd covers updates; it had a pre-boot RCE,
     # CVE-2021-21571), and that it still boots "Linux Boot Manager". A BIOS
     # update can reset any of those. Last two set via sysman on 2026-12-12.
     # BIOS settings are also scriptable from here via dell-wmi-sysman
