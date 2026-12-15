@@ -48,8 +48,12 @@
   # wedges, the board resets itself after 30s. The 2026-12-13 freeze sat dead
   # for ~3h until a manual power cycle - this is what would have caught it.
   # RebootWatchdogSec (systemd default 10min) covers a reboot that hangs.
-  # Test once with someone at home: `sudo sysctl kernel.panic=0`, then
-  # `echo c | sudo tee /proc/sysrq-trigger` - it should come back in ~30s.
+  # Needs BIOS "Watchdog Timer Support" = Enabled: with it Disabled (the Dell
+  # default) iTCO arms fine but never resets the board - crash test on
+  # 2026-12-13 hung until a manual power cycle. Enabled, the same test on
+  # 2026-12-14 rebooted by itself ~80s after the crash (2x30s + POST).
+  # To re-test: `sudo sysctl kernel.panic=0`, then
+  # `echo c | sudo tee /proc/sysrq-trigger`.
   systemd.settings.Manager.RuntimeWatchdogSec = "30s";
 
   # systemd-oomd ran but watched no cgroups (all of these default to false),
@@ -130,7 +134,7 @@
     # (systemd-boot is unsigned), AC Recovery = Power On, Deep Sleep off /
     # Wake on LAN = LAN Only, SupportAssist OS Recovery off, Warnings and
     # Errors = Continue on Warnings and Errors (headless - a POST prompt would
-    # hang it), BIOSConnect off (fwupd covers updates; it had a pre-boot RCE,
+    # hang it), Watchdog Timer Support = Enabled (see the watchdog below), BIOSConnect off (fwupd covers updates; it had a pre-boot RCE,
     # CVE-2021-21571), and that it still boots "Linux Boot Manager". A BIOS
     # update can reset any of those. Last two set via sysman on 2026-12-12.
     # BIOS settings are also scriptable from here via dell-wmi-sysman
