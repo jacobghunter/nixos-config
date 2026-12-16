@@ -2,6 +2,7 @@
   config,
   lib,
   pkgs,
+  utils,
   ...
 }:
 let
@@ -174,6 +175,23 @@ in
       '';
     };
 
+    startWithDevice = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      example = "/dev/bluray-sg";
+      description = ''
+        If set, start the container only while this device node exists,
+        instead of at boot, and stop it when it goes away. For a USB drive
+        that isn't always attached: docker refuses to start without the
+        `devices` nodes, so an autoStart container fails at boot and hits
+        systemd's start limit. Use the drive's SCSI generic node (or a udev
+        symlink to it), not /dev/srN: systemd's cdrom rules mark an empty
+        drive's srN SYSTEMD_READY=0, so its .device unit stays inactive
+        until a disc is in (found Dec 2026). The node must be tagged for
+        systemd in udev (`TAG+="systemd"`) to get a .device unit.
+      '';
+    };
+
     puid = lib.mkOption {
       type = lib.types.int;
       default = 1000;
@@ -216,7 +234,7 @@ in
 
       oci-containers.containers.makemkv = {
         image = "jlesage/makemkv:${cfg.imageTag}";
-        autoStart = true;
+        autoStart = cfg.startWithDevice == null;
 
         ports = [
           "${toString cfg.webPort}:5800"
@@ -244,6 +262,19 @@ in
         ) cfg.devices;
       };
     };
+
+    # Plugging the drive in activates its .device unit, which pulls the
+    # container in (WantedBy); unplugging stops it (BindsTo).
+    systemd.services.docker-makemkv = lib.mkIf (cfg.startWithDevice != null) (
+      let
+        deviceUnit = "${utils.escapeSystemdPath cfg.startWithDevice}.device";
+      in
+      {
+        wantedBy = [ deviceUnit ];
+        bindsTo = [ deviceUnit ];
+        after = [ deviceUnit ];
+      }
+    );
 
     systemd.tmpfiles.rules = [
       "d ${cfg.configDir} 0755 ${toString cfg.puid} ${toString cfg.pgid} -"

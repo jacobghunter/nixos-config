@@ -177,6 +177,7 @@
             ./shared/graphical/configuration.nix
             ./shared/graphical/modules/hyprland/configuration.nix
             ./shared/modules/attic-push/attic-push.nix
+            ./shared/modules/makemkv/makemkv.nix
 
             # Home Manager
             home-manager.nixosModules.home-manager

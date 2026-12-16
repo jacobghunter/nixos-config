@@ -40,6 +40,26 @@
     ];
   };
 
+  # MakeMKV for ripping on the road with the server's USB Blu-ray drive
+  # (HL-DT-ST BP60NB10) while away from nixos-server. Web GUI at
+  # http://localhost:5800 (not opened in the firewall). Same setup as the
+  # server: pass the drive via stable udev symlinks (sgN numbering shifts on
+  # replug) and let the module rename them to the real sgN/srN at container
+  # start. Both nodes are group cdrom (gid 24).
+  modules.makemkv = {
+    enable = true;
+    devices = [
+      "/dev/bluray:/dev/sr0"
+      "/dev/bluray-sg:/dev/sg0"
+    ];
+    extraEnvironment.SUP_GROUP_IDS = "24";
+    # The drive is only plugged in sometimes: start on plug, stop on unplug.
+    startWithDevice = "/dev/bluray-sg";
+    # Copy these to the server's /media/storage/{movies,shows} once home.
+    outputDir = "/home/jacob/Videos/makemkv";
+    pgid = 100; # users
+  };
+
   # Steam
   programs.steam = {
     enable = true;
@@ -48,30 +68,39 @@
     localNetworkGameTransfers.openFirewall = true; # Open ports in the firewall for Steam Local Network Game Transfers
   };
 
-  # --- POWER MANAGEMENT ---
-  services.power-profiles-daemon.enable = true;
-  services.tlp = {
-    enable = false;
-    settings = {
-      CPU_SCALING_GOVERNOR_ON_AC = "performance";
-      CPU_SCALING_GOVERNOR_ON_BAT = "powersave";
+  services = {
+    # Same symlinks as nixos-server, plus TAG+="systemd" on the sg node so
+    # systemd tracks it as dev-bluray\x2dsg.device for makemkv.startWithDevice.
+    udev.extraRules = ''
+      SUBSYSTEM=="block", KERNEL=="sr*", ATTRS{vendor}=="HL-DT-ST", ATTRS{model}=="BD-RE BP60NB10*", SYMLINK+="bluray"
+      SUBSYSTEM=="scsi_generic", ATTRS{vendor}=="HL-DT-ST", ATTRS{model}=="BD-RE BP60NB10*", SYMLINK+="bluray-sg", TAG+="systemd"
+    '';
 
-      CPU_ENERGY_PERF_POLICY_ON_AC = "performance";
-      CPU_ENERGY_PERF_POLICY_ON_BAT = "power";
+    # --- POWER MANAGEMENT ---
+    power-profiles-daemon.enable = true;
+    tlp = {
+      enable = false;
+      settings = {
+        CPU_SCALING_GOVERNOR_ON_AC = "performance";
+        CPU_SCALING_GOVERNOR_ON_BAT = "powersave";
 
-      # Fix slow internet
-      WIFI_PWR_ON_AC = "off";
-      WIFI_PWR_ON_BAT = "off";
+        CPU_ENERGY_PERF_POLICY_ON_AC = "performance";
+        CPU_ENERGY_PERF_POLICY_ON_BAT = "power";
 
-      # Keep bluetooth on
-      BLUETOOTH_PWR_ON_AC = "on";
-      BLUETOOTH_PWR_ON_BAT = "on";
-      USB_EXCLUDE_BTUSB = 1;
-      USB_DENYLIST = "8087:0033";
+        # Fix slow internet
+        WIFI_PWR_ON_AC = "off";
+        WIFI_PWR_ON_BAT = "off";
 
-      # Optional: Charge thresholds for ThinkPad longevity (starts charging at 75%, stops at 80%)
-      # START_CHARGE_THRESH_BAT0 = 75;
-      # STOP_CHARGE_THRESH_BAT0 = 80;
+        # Keep bluetooth on
+        BLUETOOTH_PWR_ON_AC = "on";
+        BLUETOOTH_PWR_ON_BAT = "on";
+        USB_EXCLUDE_BTUSB = 1;
+        USB_DENYLIST = "8087:0033";
+
+        # Optional: Charge thresholds for ThinkPad longevity (starts charging at 75%, stops at 80%)
+        # START_CHARGE_THRESH_BAT0 = 75;
+        # STOP_CHARGE_THRESH_BAT0 = 80;
+      };
     };
   };
 
