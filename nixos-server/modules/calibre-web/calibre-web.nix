@@ -101,6 +101,61 @@ in
     tmpfiles.rules = [
       "d ${libraryPath} 0750 calibre-web calibre-web -"
     ];
+
+    # calibre-web only makes a book's KEPUB once a Kobo syncs, and that same
+    # sync offers just the plain EPUB - so new books sat "pending" until a
+    # second sync (11 of them on 2026-12-31). Convert as soon as a book lands
+    # instead. Watching the database rather than patching calibre-web's upload
+    # page also covers books added with calibredb.
+    paths.calibre-auto-kepub = {
+      description = "Watch the Calibre library for new books";
+      wantedBy = [ "multi-user.target" ];
+      unitConfig.RequiresMountsFor = libraryPath;
+      # Modified, not Changed: calibre-web keeps the database open, and
+      # PathChanged only fires once a writer closes it.
+      pathConfig.PathModified = "${libraryPath}/metadata.db";
+    };
+
+    services.calibre-auto-kepub = {
+      description = "Convert new Calibre books to KEPUB for the Kobo";
+      # Also at boot, for anything added while the watcher wasn't running.
+      wantedBy = [ "multi-user.target" ];
+      after = [ "calibre-web.service" ];
+      unitConfig.RequiresMountsFor = libraryPath;
+      # Its own writes (and every metadata edit) trigger it again; hitting the
+      # default start limit would fail the path unit and stop the watching.
+      startLimitIntervalSec = 0;
+      path = [
+        pkgs.kepubify
+        pkgs.calibre
+      ];
+      environment = {
+        # calibre insists on a writable config dir; the user has no home.
+        CALIBRE_CONFIG_DIRECTORY = "/tmp/calibre-config";
+        QT_QPA_PLATFORM = "offscreen";
+      };
+      serviceConfig = {
+        Type = "oneshot";
+        User = "calibre-web";
+        Group = "calibre-web";
+        # Let an upload finish its follow-up writes, and batch rapid ones.
+        ExecStartPre = "${pkgs.coreutils}/bin/sleep 3";
+        ExecStart = "${lib.getExe pkgs.python3} ${./auto-kepub.py} ${libraryPath} ${appDb}";
+        TimeoutStartSec = "1h";
+        Nice = 10;
+
+        PrivateTmp = true;
+        PrivateNetwork = true;
+        PrivateDevices = true;
+        NoNewPrivileges = true;
+        ProtectHome = true;
+        ProtectSystem = "strict";
+        ReadWritePaths = [
+          libraryPath
+          dataDir
+        ];
+      };
+    };
   };
 
   systemd.services.calibre-web.serviceConfig = {
