@@ -9,7 +9,9 @@
     # caddy proxies the Host header through unchanged, so requests via
     # http://server.home arrive with no port suffix; the :8083
     # entries are for hitting this service directly for debugging.
-    allowedHosts = "nixos-server.local,server.home,go,localhost,127.0.0.1,192.168.1.167,localhost:8083,127.0.0.1:8083";
+    # The tailnet name is a fallback for when server.home doesn't resolve
+    # (the tiles still link to server.home, so they need DNS working).
+    allowedHosts = "nixos-server.local,nixos-server.tail69efc.ts.net,server.home,go,localhost,127.0.0.1,192.168.1.167,localhost:8083,127.0.0.1:8083";
 
     # Secrets (API keys/passwords) are NOT stored in the nix store.
     # Create this file on the server by hand after deploying, see nixos-server/homepage.nix comment below.

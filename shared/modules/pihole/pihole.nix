@@ -96,6 +96,16 @@ in
             inherit (cfg) domain;
             inherit (cfg) interface;
             inherit (cfg) upstreams;
+            # The default (LOCAL) only answers the host's own subnets, and a
+            # tailnet client never is one (tailscale0 is a /32) - so DNS over
+            # Tailscale timed out on both Pi-holes (2027-01). ALL leaves
+            # filtering to the firewall/router: never forward port 53 here.
+            #
+            # Manual step so *.home resolves away from home: Tailscale admin
+            # console > DNS > Add nameserver > Custom, once each for
+            # nixos-pihole (100.70.48.118) and nixos-server (100.106.109.16),
+            # both restricted to the domain "home" (split DNS).
+            listeningMode = "ALL";
             hosts = lib.mapAttrsToList (host: ip: "${ip} ${host}") cfg.localDnsRecords;
           };
 
